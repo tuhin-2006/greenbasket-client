@@ -1,69 +1,63 @@
 # GreenBasket — Client
 
-Frontend application for **GreenBasket — Smart Grocery Marketplace & Delivery System**, connecting customers with local grocery stores for effortless browsing, ordering, online payments, and AI-assisted shopping.
+Frontend web application for **GreenBasket — Smart Grocery Marketplace & Delivery System**, built with React, Vite, TypeScript, and Tailwind CSS.
 
-## Live URL
+## Project Links
 
-- **Live Site:** _TBD (will be updated after deployment)_
-- **Backend API Repo:** [tuhin-2006/greenbasket-server](https://github.com/tuhin-2006/greenbasket-server)
+- **Live Website:** _Pending Vercel deployment (add live URL after setting env vars)_
+- **Client Repository:** [https://github.com/tuhin-2006/greenbasket-client](https://github.com/tuhin-2006/greenbasket-client)
+- **Server Repository:** [https://github.com/tuhin-2006/greenbasket-server](https://github.com/tuhin-2006/greenbasket-server)
 
-## Purpose
+## Overview
 
-GreenBasket solves manual grocery shopping challenges by providing a centralized, responsive web platform where customers can explore stores, search and filter products, manage carts, pay securely, and track orders — while Store Managers and Administrators operate dedicated dashboards.
+GreenBasket connects **Customers**, **Store Managers**, and **Administrators** in a single responsive grocery marketplace. Customers browse stores, search and filter products, build carts, pay securely via Stripe Test Mode or Cash on Delivery, track orders, and chat with a catalogue-grounded Google Gemini AI shopping assistant.
 
-## Key Features (Planned)
+## Key Features
 
-- **Public Storefront:** 3-slide animated hero, dynamic Featured Products, Special Offers, Why Choose GreenBasket, and additional engaging sections.
-- **Shop & Product Details:** Category filtering, advanced search, pagination, protected Product Details view with login redirect-back.
-- **Authentication:** Email/Password login & registration (with role selection & password rules), Google Social Login, Forgot Password, and persistent private routes.
-- **Role-Based Dashboards:**
-  - **Customer:** Overview, My Cart, Checkout (delivery form + Stripe / COD + payment callbacks), My Orders, Profile.
-  - **Store Manager:** Store-scoped Overview, My Store (edit/delete products), Add Products (Cloudinary upload), Manage Orders, Profile.
-  - **Admin:** Platform Overview with MongoDB-aggregated charts, Manage Store Managers, Manage & Filter Transactions, Profile.
-- **AI Grocery Shopping Assistant:** Powered by Google Gemini API for product recommendations, alternatives, weekly lists, meal suggestions, and unit guidance.
-- **UX Polish:** Loading screens, skeleton loaders, custom 404/Error pages, empty states, responsive mobile/tablet/desktop design, and Motion animations.
+- **Editorial Public Storefront:** 3-slide animated Hero Slider, Categories, dynamic Featured Products, Special Offers, Why Choose GreenBasket, How It Works, Popular Stores, Freshness Guarantee, and clearly labeled illustrative Testimonials.
+- **Shop & Protected Product Details:** Debounced search, shareable URL query filters (category, store, min/max price, discounts, in stock), sorting, server-side pagination, image gallery, stock-safe quantity selector, and related products.
+- **Authentication & RBAC:** Email/Password Login & Registration (Customer or pending Store Manager), live password rules checklist (min 6 chars, uppercase, lowercase), Forgot/Reset Password, Google OAuth button, HTTP-only cookie session hydration on reload, and role-protected routes.
+- **Cart, Multi-Store Checkout & Payments:** MongoDB-synced cart, multi-store order splitting, idempotency protection against duplicate orders, Delivery Address form, Stripe Test Mode checkout + Cash on Delivery, and verified `/payment/success`, `/payment/fail`, and `/payment/cancel` callbacks.
+- **Role-Based Dashboards (with Recharts):**
+  - **Customer:** Overview KPIs, Recent Orders, My Orders (details modal + cancel), Profile & Saved Addresses.
+  - **Store Manager:** 8 dynamic KPIs, Inventory/Order charts, My Store (edit/delete/filter/paginate), Add Product with Cloudinary upload, Manage Orders status transitions, Profile.
+  - **Admin:** 8 dynamic KPIs, Revenue/Category/Order charts, Manage Store Managers, Stores, Users, Categories, Products, Transactions (filter + paginate), Profile.
+- **AI Grocery Shopping Assistant:** Floating Google Gemini chatbot displaying verified MongoDB product recommendation cards (with View Details & Add to Cart).
+- **Notifications & Polish:** MongoDB-backed NotificationBell dropdown, custom 404 page, global ErrorBoundary, skeleton loaders, empty states, Motion animations (`prefers-reduced-motion` aware), and current X logo in the Footer.
 
-## Tech Stack & npm Packages
+## Technologies & Packages
 
-### Core Dependencies
-- `react`, `react-dom`, `react-router-dom`
-- `@tanstack/react-query`, `axios`, `zustand`
-- `react-hook-form`, `@hookform/resolvers`, `zod`
-- `motion`, `lucide-react`, `recharts`, `sonner`
-- `clsx`, `tailwind-merge`, `class-variance-authority` (shadcn/ui utilities)
+- **Core:** `react`, `react-dom`, `react-router-dom`, `@tanstack/react-query`, `axios`, `zustand`
+- **Forms & Validation:** `react-hook-form`, `@hookform/resolvers`, `zod`
+- **UI & Charts:** `tailwindcss`, `@tailwindcss/vite`, `motion`, `lucide-react`, `recharts`, `sonner`, `clsx`, `tailwind-merge`, `class-variance-authority`
+- **Tooling:** `vite`, `typescript`, `eslint`, `typescript-eslint`, `prettier`
 
-### Development Dependencies
-- `vite`, `@vitejs/plugin-react`, `tailwindcss`, `@tailwindcss/vite`
-- `typescript`, `eslint`, `typescript-eslint`, `prettier`
+## Installation & Local Development
 
-## Local Setup
+```bash
+git clone https://github.com/tuhin-2006/greenbasket-client.git
+cd greenbasket-client
+npm install
+cp .env.example .env
+npm run dev
+```
 
-1. Clone the repository and install dependencies:
-   ```bash
-   git clone https://github.com/tuhin-2006/greenbasket-client.git
-   cd greenbasket-client
-   npm install
-   ```
-2. Copy `.env.example` to `.env` and fill in your public environment variables:
-   ```bash
-   cp .env.example .env
-   ```
-3. Start the development server (`http://localhost:5173`):
-   ```bash
-   npm run dev
-   ```
+Runs at `http://localhost:5173`.
 
-## Available Scripts
+## Environment Variables (`client/.env`)
 
-| Script | Description |
-| --- | --- |
-| `npm run dev` | Start Vite dev server on port `5173` |
-| `npm run build` | Type-check and build production bundle |
-| `npm run preview` | Preview production build locally |
-| `npm run typecheck` | Run TypeScript type checking |
-| `npm run lint` | Run ESLint |
-| `npm run format` | Format source files with Prettier |
+```env
+VITE_API_BASE_URL=http://localhost:5000/api
+VITE_APP_NAME=GreenBasket
+VITE_STRIPE_PUBLISHABLE_KEY=pk_test_your_stripe_publishable_key
+VITE_GOOGLE_CLIENT_ID=your_google_oauth_client_id
+```
 
-## Environment Security
+> **Security:** Never place private keys (`STRIPE_SECRET_KEY`, `GEMINI_API_KEY`, `MONGODB_URI`, etc.) in client `.env` files.
 
-Never store private API secrets, database credentials, or secret keys in client `.env` files. Only public `VITE_*` variables belong here.
+## Deployment (Vercel)
+
+1. Import `tuhin-2006/greenbasket-client` in Vercel.
+2. Build Command: `npm run build` · Output Directory: `dist`.
+3. Add `VITE_API_BASE_URL` pointing to your deployed server `/api` URL, plus public keys.
+4. `vercel.json` is already included with SPA rewrite rules so reloading any route never throws a `404`.
