@@ -4,7 +4,8 @@ Frontend web application for **GreenBasket — Smart Grocery Marketplace & Deliv
 
 ## Project Links
 
-- **Live Website:** _Pending Vercel deployment (add live URL after setting env vars)_
+- **Live Website:** [https://greenbasket-client-self.vercel.app](https://greenbasket-client-self.vercel.app)
+- **Live API:** [https://server-taupe-theta-15.vercel.app/api/health](https://server-taupe-theta-15.vercel.app/api/health)
 - **Client Repository:** [https://github.com/tuhin-2006/greenbasket-client](https://github.com/tuhin-2006/greenbasket-client)
 - **Server Repository:** [https://github.com/tuhin-2006/greenbasket-server](https://github.com/tuhin-2006/greenbasket-server)
 
