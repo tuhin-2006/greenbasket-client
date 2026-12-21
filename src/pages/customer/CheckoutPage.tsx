@@ -84,7 +84,11 @@ export default function CheckoutPage() {
       const { data } = await api.post<{
         success: boolean;
         message: string;
-        data: { order: { _id: string }; orders: Array<{ _id: string }> };
+        data: {
+          order: { _id: string };
+          orders: Array<{ _id: string }>;
+          checkoutGroupId?: string;
+        };
       }>('/orders', {
         idempotencyKey: idempotencyKeyRef.current,
         items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
@@ -99,10 +103,14 @@ export default function CheckoutPage() {
         return;
       }
 
-      // Stripe Checkout session
+      // Stripe Checkout session (supports multi-store orders via checkoutGroupId)
+      const sessionPayload =
+        data.data.orders.length > 1 && data.data.checkoutGroupId
+          ? { checkoutGroupId: data.data.checkoutGroupId }
+          : { orderId: data.data.order._id };
       const sessionRes = await api.post<{ success: boolean; url?: string }>(
         '/payments/create-checkout-session',
-        { orderId: data.data.order._id },
+        sessionPayload,
       );
 
       if (sessionRes.data.url) {

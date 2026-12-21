@@ -12,17 +12,23 @@ interface PaymentCallbackPageProps {
 export default function PaymentCallbackPage({ outcome }: PaymentCallbackPageProps) {
   const [searchParams] = useSearchParams();
   const orderId = searchParams.get('orderId');
+  const checkoutGroupId = searchParams.get('checkoutGroupId') || undefined;
   const sessionId = searchParams.get('session_id') || undefined;
   const clearCart = useCartStore((state) => state.clearCart);
 
-  const [loading, setLoading] = useState(Boolean(orderId));
+  const [loading, setLoading] = useState(Boolean(orderId || checkoutGroupId));
   const [verified, setVerified] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
-    if (!orderId) return;
+    if (!orderId && !checkoutGroupId) return;
     api
-      .post('/payments/verify', { orderId, sessionId, outcome })
+      .post('/payments/verify', {
+        ...(orderId ? { orderId } : {}),
+        ...(checkoutGroupId ? { checkoutGroupId } : {}),
+        sessionId,
+        outcome,
+      })
       .then(() => {
         if (outcome === 'success') {
           setVerified(true);
@@ -33,7 +39,7 @@ export default function PaymentCallbackPage({ outcome }: PaymentCallbackPageProp
         setErrorMessage(getApiErrorMessage(err));
       })
       .finally(() => setLoading(false));
-  }, [orderId, sessionId, outcome, clearCart]);
+  }, [orderId, checkoutGroupId, sessionId, outcome, clearCart]);
 
   const isVerifiedSuccess = outcome === 'success' && verified && !errorMessage;
 
