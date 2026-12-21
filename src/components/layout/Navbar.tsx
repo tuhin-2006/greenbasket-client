@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { Logo } from '@/components/shared/Logo';
+import { NotificationBell } from '@/components/shared/NotificationBell';
 import { Button, Dropdown } from '@/components/ui';
 import { gbEase } from '@/constants/motion';
 import { authService } from '@/services/authService';
@@ -120,6 +121,7 @@ export function Navbar() {
 
           {/* Desktop Right Actions */}
           <div className="flex items-center gap-2 sm:gap-3">
+            <NotificationBell />
             <Link
               to="/cart"
               aria-label={`Shopping cart with ${cartCount} items`}

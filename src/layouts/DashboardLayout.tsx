@@ -16,6 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Logo } from '@/components/shared/Logo';
+import { NotificationBell } from '@/components/shared/NotificationBell';
 import { Button, Sidebar, type SidebarNavItem } from '@/components/ui';
 import { PageTransition } from '@/components/common/PageTransition';
 import { authService } from '@/services/authService';
@@ -141,6 +142,7 @@ export function DashboardLayout({ roleOverride }: { roleOverride?: UserRole }) {
             </div>
 
             <div className="flex items-center gap-2">
+              <NotificationBell />
               <Link to="/">
                 <Button variant="ghost" size="sm" leftIcon={<Home className="h-4 w-4" />}>
                   <span className="hidden sm:inline">Storefront</span>
