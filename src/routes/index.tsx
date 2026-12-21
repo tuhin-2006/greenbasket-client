@@ -7,6 +7,7 @@ import { AuthLayout } from '@/layouts/AuthLayout';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { PublicLayout } from '@/layouts/PublicLayout';
 
+const HomePage = lazy(() => import('@/pages/public/HomePage'));
 const DesignSystemPage = lazy(() => import('@/pages/public/DesignSystemPage'));
 const NotFoundPage = lazy(() => import('@/pages/public/NotFoundPage'));
 
@@ -18,12 +19,13 @@ export function AppRoutes() {
         <Routes>
           {/* Public Storefront Layout */}
           <Route element={<PublicLayout />}>
+            <Route path="/" element={<HomePage />} />
             <Route
-              path="/"
+              path="/products/:id"
               element={
                 <RoutePlaceholder
-                  title="GreenBasket Home"
-                  description="Global navigation, responsive mobile drawer, page transitions, scroll restoration, error boundary, and footer with the current X logo are active. The full Home page sections will be built in the next phase."
+                  title="Product Details"
+                  description="Protected Product Details view (full nutrition/description, store info, discounted pricing, and Add to Cart) will connect to the live backend API in the Shop & Details phase."
                   layoutLabel="PublicLayout"
                 />
               }
