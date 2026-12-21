@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios, { type InternalAxiosRequestConfig } from 'axios';
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
@@ -10,6 +10,40 @@ export const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+let isRefreshing = false;
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+    const url = original?.url || '';
+
+    const shouldSkipRefresh =
+      !original ||
+      original._retry ||
+      url.includes('/auth/login') ||
+      url.includes('/auth/register') ||
+      url.includes('/auth/refresh') ||
+      url.includes('/auth/google') ||
+      url.includes('/auth/logout');
+
+    if (error.response?.status === 401 && !shouldSkipRefresh && !isRefreshing) {
+      original._retry = true;
+      isRefreshing = true;
+      try {
+        await api.post('/auth/refresh');
+        isRefreshing = false;
+        return api(original);
+      } catch {
+        isRefreshing = false;
+        return Promise.reject(error);
+      }
+    }
+
+    return Promise.reject(error);
+  },
+);
 
 export function getApiErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
