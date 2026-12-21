@@ -15,6 +15,10 @@ const LoginPage = lazy(() => import('@/pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage'));
 const ForgotPasswordPage = lazy(() => import('@/pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('@/pages/auth/ResetPasswordPage'));
+const CartPage = lazy(() => import('@/pages/customer/CartPage'));
+const CheckoutPage = lazy(() => import('@/pages/customer/CheckoutPage'));
+const CustomerDashboardPage = lazy(() => import('@/pages/customer/CustomerDashboardPage'));
+const PaymentCallbackPage = lazy(() => import('@/pages/customer/PaymentCallbackPage'));
 const DesignSystemPage = lazy(() => import('@/pages/public/DesignSystemPage'));
 const NotFoundPage = lazy(() => import('@/pages/public/NotFoundPage'));
 
@@ -36,15 +40,26 @@ export function AppRoutes() {
                 </ProtectedRoute>
               }
             />
+            <Route path="/cart" element={<CartPage />} />
             <Route
-              path="/cart"
+              path="/checkout"
               element={
-                <RoutePlaceholder
-                  title="Shopping Cart"
-                  description="Connected to the dynamic Zustand cart store shown in the Navbar badge. Full cart item controls and checkout flow will be built in the Cart & Checkout phase."
-                  layoutLabel="PublicLayout"
-                />
+                <ProtectedRoute>
+                  <CheckoutPage />
+                </ProtectedRoute>
               }
+            />
+            <Route
+              path="/payment/success"
+              element={<PaymentCallbackPage outcome="success" />}
+            />
+            <Route
+              path="/payment/fail"
+              element={<PaymentCallbackPage outcome="fail" />}
+            />
+            <Route
+              path="/payment/cancel"
+              element={<PaymentCallbackPage outcome="cancel" />}
             />
             <Route path="/design-system" element={<DesignSystemPage />} />
             <Route path="*" element={<NotFoundPage />} />
@@ -66,16 +81,7 @@ export function AppRoutes() {
               </ProtectedRoute>
             }
           >
-            <Route
-              path="/dashboard/customer"
-              element={
-                <RoutePlaceholder
-                  title="Customer Dashboard"
-                  description="Responsive DashboardLayout with mobile sidebar drawer and dynamic cart counter."
-                  layoutLabel="DashboardLayout (Customer)"
-                />
-              }
-            />
+            <Route path="/dashboard/customer" element={<CustomerDashboardPage />} />
           </Route>
 
           <Route
