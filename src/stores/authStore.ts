@@ -1,11 +1,11 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
 import type { AuthUser, UserRole } from '@/types';
 
 interface AuthState {
   user: AuthUser | null;
-  token: string | null;
-  setAuth: (user: AuthUser, token?: string | null) => void;
+  isHydrating: boolean;
+  setAuth: (user: AuthUser) => void;
+  setHydrating: (hydrating: boolean) => void;
   clearAuth: () => void;
   getDashboardPath: () => string;
 }
@@ -21,17 +21,12 @@ export const getRoleDashboardPath = (role?: UserRole): string => {
   }
 };
 
-export const useAuthStore = create<AuthState>()(
-  persist(
-    (set, get) => ({
-      user: null,
-      token: null,
-      setAuth: (user, token = null) => set({ user, token }),
-      clearAuth: () => set({ user: null, token: null }),
-      getDashboardPath: () => getRoleDashboardPath(get().user?.role),
-    }),
-    {
-      name: 'greenbasket-auth',
-    },
-  ),
-);
+// Session is stored securely in HTTP-only cookies and hydrated via /api/auth/me
+export const useAuthStore = create<AuthState>()((set, get) => ({
+  user: null,
+  isHydrating: true,
+  setAuth: (user) => set({ user, isHydrating: false }),
+  setHydrating: (isHydrating) => set({ isHydrating }),
+  clearAuth: () => set({ user: null, isHydrating: false }),
+  getDashboardPath: () => getRoleDashboardPath(get().user?.role),
+}));

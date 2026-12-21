@@ -13,6 +13,7 @@ import {
 import { Logo } from '@/components/shared/Logo';
 import { Button, Dropdown } from '@/components/ui';
 import { gbEase } from '@/constants/motion';
+import { authService } from '@/services/authService';
 import { getRoleDashboardPath, useAuthStore } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
 import { notify } from '@/utils/toast';
@@ -49,7 +50,12 @@ export function Navbar() {
     };
   }, [mobileOpen]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await authService.logout();
+    } catch {
+      // Clear local auth state even if API is unreachable
+    }
     clearAuth();
     setMobileOpen(false);
     notify.info('Signed out', 'You have been logged out of GreenBasket.');

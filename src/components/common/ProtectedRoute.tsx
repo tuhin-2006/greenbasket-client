@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { useAuthStore, getRoleDashboardPath } from '@/stores/authStore';
+import { LoadingScreen } from '@/components/common/LoadingScreen';
+import { getRoleDashboardPath, useAuthStore } from '@/stores/authStore';
 import type { UserRole } from '@/types';
 
 interface ProtectedRouteProps {
@@ -10,7 +11,12 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
   const user = useAuthStore((state) => state.user);
+  const isHydrating = useAuthStore((state) => state.isHydrating);
   const location = useLocation();
+
+  if (isHydrating) {
+    return <LoadingScreen message="Restoring your session..." />;
+  }
 
   if (!user) {
     const intendedUrl = `${location.pathname}${location.search}${location.hash}`;

@@ -17,6 +17,7 @@ import {
 import { Logo } from '@/components/shared/Logo';
 import { Button, Sidebar, type SidebarNavItem } from '@/components/ui';
 import { PageTransition } from '@/components/common/PageTransition';
+import { authService } from '@/services/authService';
 import { useAuthStore } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
 import { notify } from '@/utils/toast';
@@ -69,7 +70,12 @@ export function DashboardLayout({ roleOverride }: { roleOverride?: UserRole }) {
     if (target) navigate(target.path);
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await authService.logout();
+    } catch {
+      // Clear local auth state even if API is unreachable
+    }
     clearAuth();
     notify.info('Signed out', 'You have been logged out of GreenBasket.');
     navigate('/');
