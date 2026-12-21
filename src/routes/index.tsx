@@ -11,6 +11,10 @@ import { PublicLayout } from '@/layouts/PublicLayout';
 const HomePage = lazy(() => import('@/pages/public/HomePage'));
 const ShopPage = lazy(() => import('@/pages/public/ShopPage'));
 const ProductDetailsPage = lazy(() => import('@/pages/public/ProductDetailsPage'));
+const LoginPage = lazy(() => import('@/pages/auth/LoginPage'));
+const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('@/pages/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('@/pages/auth/ResetPasswordPage'));
 const DesignSystemPage = lazy(() => import('@/pages/public/DesignSystemPage'));
 const NotFoundPage = lazy(() => import('@/pages/public/NotFoundPage'));
 
@@ -48,30 +52,20 @@ export function AppRoutes() {
 
           {/* Auth Layout */}
           <Route element={<AuthLayout />}>
-            <Route
-              path="/login"
-              element={
-                <RoutePlaceholder
-                  title="Sign In"
-                  description="AuthLayout is ready with responsive brand showcase and smooth transitions. The login form with JWT & Google Sign-In connects in the Authentication phase."
-                  layoutLabel="AuthLayout"
-                />
-              }
-            />
-            <Route
-              path="/register"
-              element={
-                <RoutePlaceholder
-                  title="Create Account"
-                  description="AuthLayout is ready for role-aware Customer and Store Manager registration with Zod validation."
-                  layoutLabel="AuthLayout"
-                />
-              }
-            />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
           </Route>
 
-          {/* Role-Based Dashboard Layouts */}
-          <Route element={<DashboardLayout roleOverride="customer" />}>
+          {/* Role-Based Protected Dashboard Layouts */}
+          <Route
+            element={
+              <ProtectedRoute allowedRoles={['customer']}>
+                <DashboardLayout roleOverride="customer" />
+              </ProtectedRoute>
+            }
+          >
             <Route
               path="/dashboard/customer"
               element={
@@ -84,7 +78,13 @@ export function AppRoutes() {
             />
           </Route>
 
-          <Route element={<DashboardLayout roleOverride="manager" />}>
+          <Route
+            element={
+              <ProtectedRoute allowedRoles={['manager']}>
+                <DashboardLayout roleOverride="manager" />
+              </ProtectedRoute>
+            }
+          >
             <Route
               path="/dashboard/manager"
               element={
@@ -97,7 +97,13 @@ export function AppRoutes() {
             />
           </Route>
 
-          <Route element={<DashboardLayout roleOverride="admin" />}>
+          <Route
+            element={
+              <ProtectedRoute allowedRoles={['admin']}>
+                <DashboardLayout roleOverride="admin" />
+              </ProtectedRoute>
+            }
+          >
             <Route
               path="/dashboard/admin"
               element={
