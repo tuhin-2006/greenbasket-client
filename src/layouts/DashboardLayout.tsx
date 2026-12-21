@@ -5,6 +5,7 @@ import {
   CreditCard,
   Home,
   LayoutDashboard,
+  Layers,
   LogOut,
   Menu,
   Package,
@@ -27,6 +28,10 @@ const ROLE_MENUS: Record<UserRole, Array<SidebarNavItem & { path: string }>> = {
   admin: [
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, path: '/dashboard/admin' },
     { id: 'managers', label: 'Store Managers', icon: <Users className="h-4 w-4" />, path: '/dashboard/admin?tab=managers' },
+    { id: 'stores', label: 'Stores', icon: <Store className="h-4 w-4" />, path: '/dashboard/admin?tab=stores' },
+    { id: 'users', label: 'Users', icon: <Users className="h-4 w-4" />, path: '/dashboard/admin?tab=users' },
+    { id: 'categories', label: 'Categories', icon: <Layers className="h-4 w-4" />, path: '/dashboard/admin?tab=categories' },
+    { id: 'products', label: 'Products', icon: <Package className="h-4 w-4" />, path: '/dashboard/admin?tab=products' },
     { id: 'transactions', label: 'Transactions', icon: <CreditCard className="h-4 w-4" />, path: '/dashboard/admin?tab=transactions' },
     { id: 'profile', label: 'Admin Profile', icon: <User className="h-4 w-4" />, path: '/dashboard/admin?tab=profile' },
   ],
