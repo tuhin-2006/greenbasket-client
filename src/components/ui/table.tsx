@@ -3,14 +3,14 @@ import { cn } from '@/lib/utils';
 
 export function Table({ className, ...props }: TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="w-full overflow-x-auto rounded-[var(--radius-lg)] border border-border-subtle bg-white shadow-[var(--shadow-soft)]">
-      <table className={cn('w-full border-collapse text-left text-sm', className)} {...props} />
+    <div className="max-w-full w-full overflow-x-auto rounded-[var(--radius-lg)] border border-border-subtle bg-white shadow-[var(--shadow-soft)]">
+      <table className={cn('w-full border-collapse text-left text-xs sm:text-sm', className)} {...props} />
     </div>
   );
 }
 
 export function TableHeader({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn('bg-warm-cream/80 text-xs uppercase tracking-wider text-muted-ink', className)} {...props} />;
+  return <thead className={cn('bg-warm-cream/80 text-[11px] sm:text-xs uppercase tracking-wider text-muted-ink', className)} {...props} />;
 }
 
 export function TableBody({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
@@ -22,9 +22,9 @@ export function TableRow({ className, ...props }: HTMLAttributes<HTMLTableRowEle
 }
 
 export function TableHead({ className, ...props }: ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th className={cn('px-5 py-3.5 font-semibold whitespace-nowrap', className)} {...props} />;
+  return <th className={cn('px-3.5 py-3 font-semibold whitespace-nowrap sm:px-5 sm:py-3.5', className)} {...props} />;
 }
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('px-5 py-3.5 text-ink align-middle whitespace-nowrap', className)} {...props} />;
+  return <td className={cn('px-3.5 py-3 text-ink align-middle whitespace-nowrap sm:px-5 sm:py-3.5', className)} {...props} />;
 }

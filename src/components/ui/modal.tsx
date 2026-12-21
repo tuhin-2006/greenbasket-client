@@ -46,7 +46,7 @@ export function Modal({
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby={title ? 'gb-modal-title' : undefined}
@@ -92,9 +92,9 @@ export function Modal({
                 </button>
               </div>
             )}
-            <div className="max-h-[70vh] overflow-y-auto px-6 py-5">{children}</div>
+            <div className="max-h-[75vh] overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">{children}</div>
             {footer && (
-              <div className="flex items-center justify-end gap-3 border-t border-border-subtle bg-warm-cream/60 px-6 py-4">
+              <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-border-subtle bg-warm-cream/60 px-4 py-3.5 sm:gap-3 sm:px-6 sm:py-4">
                 {footer}
               </div>
             )}

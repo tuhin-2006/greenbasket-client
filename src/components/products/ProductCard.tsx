@@ -105,7 +105,7 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
 
           {/* Actions */}
-          <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
+          <div className="mt-auto grid grid-cols-1 gap-2 pt-4 min-[360px]:grid-cols-2">
             <Link to={`/products/${product._id}`} className="w-full">
               <Button
                 variant="outline"

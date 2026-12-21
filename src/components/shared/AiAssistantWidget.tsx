@@ -144,7 +144,7 @@ export function AiAssistantWidget() {
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-label={open ? 'Close GreenBasket AI Assistant' : 'Open GreenBasket AI Assistant'}
-        className="fixed bottom-5 right-5 z-40 flex h-14 items-center gap-2 rounded-full bg-deep-green px-5 text-sm font-bold text-fresh-lime shadow-[var(--shadow-overlay)] ring-2 ring-white/80 transition-transform hover:scale-105 cursor-pointer"
+        className="fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-deep-green text-sm font-bold text-fresh-lime shadow-[var(--shadow-overlay)] ring-2 ring-white/80 transition-transform hover:scale-105 sm:bottom-5 sm:right-5 sm:h-13 sm:w-auto sm:px-5 cursor-pointer"
       >
         {open ? <X className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
         <span className="hidden sm:inline">{open ? 'Close AI' : 'Ask AI'}</span>
@@ -159,7 +159,7 @@ export function AiAssistantWidget() {
             exit={{ opacity: 0, y: 14, scale: 0.96 }}
             transition={{ duration: 0.22, ease: gbEase }}
             aria-label="GreenBasket AI Grocery Assistant"
-            className="fixed bottom-22 right-4 z-40 flex h-[min(560px,75vh)] w-[calc(100vw-2rem)] max-w-[400px] flex-col overflow-hidden rounded-[var(--radius-xl)] border border-border-subtle bg-white shadow-[var(--shadow-overlay)] sm:right-5"
+            className="fixed bottom-20 right-3 z-40 flex h-[min(560px,74vh)] w-[calc(100vw-1.5rem)] max-w-[400px] flex-col overflow-hidden rounded-[var(--radius-xl)] border border-border-subtle bg-white shadow-[var(--shadow-overlay)] sm:bottom-22 sm:right-5 sm:w-[calc(100vw-2.5rem)]"
           >
             {/* Header */}
             <header className="flex items-center justify-between bg-deep-green px-4 py-3.5 text-white">

@@ -96,7 +96,7 @@ export function Logo({
         {showTagline && (
           <span
             className={cn(
-              'mt-0.5 text-[10px] font-medium uppercase tracking-[0.12em]',
+              'mt-0.5 hidden text-[10px] font-medium uppercase tracking-[0.12em] sm:block',
               isLight ? 'text-white/65' : 'text-muted-ink',
             )}
           >

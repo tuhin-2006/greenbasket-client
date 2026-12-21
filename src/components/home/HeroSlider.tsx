@@ -100,32 +100,33 @@ export function HeroSlider() {
             className="grid min-h-[460px] items-center gap-8 lg:min-h-[520px] lg:grid-cols-12"
           >
             {/* Left Copy */}
-            <div className="relative z-10 flex flex-col justify-center p-7 sm:p-10 lg:col-span-6 lg:p-14">
-              <Badge variant="lime" className="w-fit">
+            <div className="relative z-10 flex flex-col justify-center p-5 pb-12 sm:p-10 sm:pb-14 lg:col-span-6 lg:p-14">
+              <Badge variant="lime" className="w-fit text-[11px] sm:text-xs">
                 <Leaf className="h-3.5 w-3.5" />
                 {activeSlide.eyebrow}
               </Badge>
 
-              <h1 className="mt-5 font-[var(--font-display)] text-3xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-5xl">
+              <h1 className="mt-4 font-[var(--font-display)] text-2xl font-extrabold leading-[1.12] tracking-tight text-white sm:mt-5 sm:text-4xl lg:text-5xl">
                 {activeSlide.heading}
               </h1>
 
-              <p className="mt-4 max-w-lg text-sm leading-relaxed text-white/80 sm:text-base">
+              <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/80 sm:mt-4 sm:text-base">
                 {activeSlide.description}
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center gap-3">
+              <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:mt-7 sm:gap-3">
                 <Link to={activeSlide.ctaTo}>
                   <Button
                     variant="lime"
-                    size="lg"
+                    size="md"
+                    className="sm:h-12 sm:px-7 sm:text-[15px]"
                     rightIcon={<ArrowRight className="h-4 w-4" />}
                   >
                     {activeSlide.ctaLabel}
                   </Button>
                 </Link>
-                <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2.5 text-xs font-medium text-white/90">
-                  <Truck className="h-3.5 w-3.5 text-fresh-lime" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-medium text-white/90 sm:px-4 sm:py-2.5 sm:text-xs">
+                  <Truck className="h-3.5 w-3.5 shrink-0 text-fresh-lime" />
                   {activeSlide.highlight}
                 </span>
               </div>
@@ -164,30 +165,32 @@ export function HeroSlider() {
           </motion.div>
         </AnimatePresence>
 
-        {/* Bottom Controls */}
-        <div className="absolute bottom-4 left-7 right-7 z-20 flex items-center justify-between sm:bottom-5 lg:left-14 lg:right-14">
-          <div className="flex items-center gap-2" role="tablist" aria-label="Hero slides">
-            {SLIDES.map((slide, idx) => {
-              const isActive = idx === activeIndex;
-              return (
-                <button
-                  key={slide.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  aria-label={`Go to slide ${idx + 1}: ${slide.eyebrow}`}
-                  onClick={() => setActiveIndex(idx)}
-                  className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                    isActive
-                      ? 'w-8 bg-fresh-lime'
-                      : 'w-2.5 bg-white/40 hover:bg-white/70'
-                  }`}
-                />
-              );
-            })}
+        {/* Bottom Controls (grouped left on mobile/tablet so Ask AI FAB never overlaps) */}
+        <div className="absolute bottom-3 left-5 right-5 z-20 flex items-center justify-between gap-3 sm:bottom-5 sm:left-10 sm:right-10 lg:left-14 lg:right-14">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2" role="tablist" aria-label="Hero slides">
+              {SLIDES.map((slide, idx) => {
+                const isActive = idx === activeIndex;
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`Go to slide ${idx + 1}: ${slide.eyebrow}`}
+                    onClick={() => setActiveIndex(idx)}
+                    className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                      isActive
+                        ? 'w-7 bg-fresh-lime sm:w-8'
+                        : 'w-2 bg-white/40 hover:bg-white/70 sm:w-2.5'
+                    }`}
+                  />
+                );
+              })}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 pr-14 sm:pr-0 lg:pr-0">
             <button
               type="button"
               onClick={handlePrev}

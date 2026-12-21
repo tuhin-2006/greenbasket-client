@@ -88,7 +88,7 @@ export function DashboardLayout({ roleOverride }: { roleOverride?: UserRole }) {
   };
 
   return (
-    <div className="flex min-h-screen w-full bg-warm-cream text-ink">
+    <div className="flex min-h-screen w-full overflow-x-hidden bg-warm-cream text-ink">
       <div className="flex w-full gap-0 lg:gap-5 lg:p-4">
         <Sidebar
           brand={<Logo variant="light" size="sm" />}

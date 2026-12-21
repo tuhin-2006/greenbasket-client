@@ -86,7 +86,7 @@ export function Navbar() {
             : 'border-b border-transparent bg-warm-cream/90 backdrop-blur-sm',
         )}
       >
-        <div className="gb-container flex h-18 items-center justify-between gap-4">
+        <div className="gb-container flex h-16 items-center justify-between gap-2 sm:h-18 sm:gap-4">
           <Logo showTagline />
 
           {/* Desktop Center Navigation */}
