@@ -11,6 +11,9 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem);
+  const quantityInCart = useCartStore(
+    (state) => state.items.find((i) => i.productId === product._id)?.quantity || 0,
+  );
 
   const hasDiscount =
     typeof product.discountPrice === 'number' &&
@@ -24,9 +27,14 @@ export function ProductCard({ product }: ProductCardProps) {
 
   const inStock = product.stock > 0;
   const lowStock = inStock && product.stock <= 5;
+  const reachedStockLimit = inStock && quantityInCart >= product.stock;
 
   const handleAddToCart = () => {
     if (!inStock) return;
+    if (reachedStockLimit) {
+      notify.warning('Stock limit reached', `Only ${product.stock} available in stock.`);
+      return;
+    }
     addItem({
       productId: product._id,
       name: product.name,

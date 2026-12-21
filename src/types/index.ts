@@ -26,12 +26,36 @@ export interface Product {
   category: string;
   storeId?: string;
   storeName: string;
+  storeAddress?: string;
   unit: string;
   price: number;
   discountPrice?: number | null;
   stock: number;
   image: string;
+  images?: string[];
   isFeatured?: boolean;
+  createdAt?: string;
+}
+
+export interface ProductQueryParams {
+  search?: string;
+  category?: string;
+  store?: string;
+  minPrice?: string;
+  maxPrice?: string;
+  hasDiscount?: boolean;
+  inStock?: boolean;
+  sort?: 'relevance' | 'newest' | 'price_asc' | 'price_desc';
+  page?: number;
+  limit?: number;
+}
+
+export interface PaginatedProductsResponse {
+  products: Product[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }
 
 export interface StoreSummary {
