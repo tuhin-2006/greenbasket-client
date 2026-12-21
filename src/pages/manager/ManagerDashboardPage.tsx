@@ -92,6 +92,7 @@ interface ManagerOrder {
 const ORDER_STATUS_OPTIONS = [
   { label: 'Pending', value: 'pending' },
   { label: 'Confirmed', value: 'confirmed' },
+  { label: 'Processing', value: 'processing' },
   { label: 'Ready for Delivery', value: 'ready_for_delivery' },
   { label: 'Out for Delivery', value: 'out_for_delivery' },
   { label: 'Delivered', value: 'delivered' },
@@ -527,6 +528,15 @@ export default function ManagerDashboardPage() {
               onChange={(e) => setForm({ ...form, category: e.target.value })}
               options={GROCERY_CATEGORIES.map((c) => ({ label: c, value: c }))}
             />
+            <div className="sm:col-span-2">
+              <Input
+                label="Store Name"
+                value={overviewQuery.data?.store?.name || 'No store assigned yet'}
+                readOnly
+                disabled
+                helperText="Products are automatically linked to your assigned store for security."
+              />
+            </div>
             <div className="sm:col-span-2">
               <Input
                 label="Description"
