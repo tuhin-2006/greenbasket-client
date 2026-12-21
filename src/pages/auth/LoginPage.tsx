@@ -53,7 +53,7 @@ export default function LoginPage() {
   const onSubmit = async (values: LoginFormValues) => {
     try {
       const result = await authService.login(values);
-      setAuth(result.user);
+      setAuth(result.user, result.accessToken ?? null);
       notify.success('Welcome back!', `Signed in as ${result.user.name}.`);
       const destination = intendedFrom || getRoleDashboardPath(result.user.role);
       navigate(destination, { replace: true });

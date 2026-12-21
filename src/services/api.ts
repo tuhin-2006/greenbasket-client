@@ -1,14 +1,24 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
+import { useAuthStore } from '@/stores/authStore';
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
 export const api = axios.create({
   baseURL,
   withCredentials: true,
-  timeout: 12000,
+  timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
   },
+});
+
+// Attach Bearer token alongside HTTP-only cookies so cross-origin Vercel deploys always stay authenticated
+api.interceptors.request.use((config) => {
+  const token = useAuthStore.getState().accessToken;
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
 });
 
 let isRefreshing = false;
@@ -32,7 +42,13 @@ api.interceptors.response.use(
       original._retry = true;
       isRefreshing = true;
       try {
-        await api.post('/auth/refresh');
+        const refreshRes = await api.post<{ accessToken?: string }>('/auth/refresh');
+        if (refreshRes.data?.accessToken) {
+          const currentUser = useAuthStore.getState().user;
+          if (currentUser) {
+            useAuthStore.getState().setAuth(currentUser, refreshRes.data.accessToken);
+          }
+        }
         isRefreshing = false;
         return api(original);
       } catch {
