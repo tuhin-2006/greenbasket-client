@@ -1,0 +1,25 @@
+@import 'tailwindcss';
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(0.99 0.005 145);
+  --foreground: oklch(0.18 0.02 150);
+  --primary: oklch(0.49 0.14 148);
+  --primary-foreground: oklch(0.99 0.005 145);
+  --muted: oklch(0.95 0.01 145);
+  --muted-foreground: oklch(0.48 0.02 150);
+  --border: oklch(0.9 0.015 145);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
