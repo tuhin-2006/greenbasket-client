@@ -42,11 +42,26 @@ api.interceptors.response.use(
       original._retry = true;
       isRefreshing = true;
       try {
-        const refreshRes = await api.post<{ accessToken?: string }>('/auth/refresh');
+        const storedRefresh = useAuthStore.getState().refreshToken;
+        const refreshRes = await api.post<{ accessToken?: string; refreshToken?: string }>(
+          '/auth/refresh',
+          storedRefresh ? { refreshToken: storedRefresh } : {},
+        );
         if (refreshRes.data?.accessToken) {
           const currentUser = useAuthStore.getState().user;
           if (currentUser) {
-            useAuthStore.getState().setAuth(currentUser, refreshRes.data.accessToken);
+            useAuthStore
+              .getState()
+              .setAuth(
+                currentUser,
+                refreshRes.data.accessToken,
+                refreshRes.data.refreshToken ?? storedRefresh,
+              );
+          } else {
+            useAuthStore.setState({
+              accessToken: refreshRes.data.accessToken,
+              refreshToken: refreshRes.data.refreshToken ?? storedRefresh,
+            });
           }
         }
         isRefreshing = false;

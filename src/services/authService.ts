@@ -1,4 +1,5 @@
 import { api } from '@/services/api';
+import { useAuthStore } from '@/stores/authStore';
 import type { AuthUser } from '@/types';
 import type { LoginFormValues, RegisterFormValues } from '@/schemas/auth.schema';
 
@@ -7,6 +8,7 @@ interface AuthResponse {
   message?: string;
   user: AuthUser;
   accessToken?: string;
+  refreshToken?: string;
 }
 
 export const authService = {
@@ -26,7 +28,10 @@ export const authService = {
   },
 
   async logout() {
-    const { data } = await api.post<{ success: boolean; message?: string }>('/auth/logout');
+    const refreshToken = useAuthStore.getState().refreshToken;
+    const { data } = await api.post<{ success: boolean; message?: string }>('/auth/logout', {
+      ...(refreshToken ? { refreshToken } : {}),
+    });
     return data;
   },
 
