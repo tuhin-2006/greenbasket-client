@@ -3,6 +3,7 @@ import { AnimatePresence } from 'motion/react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { PageTransition } from '@/components/common/PageTransition';
+import { AiAssistantWidget } from '@/components/shared/AiAssistantWidget';
 
 export function PublicLayout() {
   const location = useLocation();
@@ -18,6 +19,7 @@ export function PublicLayout() {
         </AnimatePresence>
       </main>
       <Footer />
+      <AiAssistantWidget />
     </div>
   );
 }
