@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { LoadingScreen } from '@/components/common/LoadingScreen';
+import { ProtectedRoute } from '@/components/common/ProtectedRoute';
 import { ScrollToTop } from '@/components/common/ScrollToTop';
 import { RoutePlaceholder } from '@/components/shared/RoutePlaceholder';
 import { AuthLayout } from '@/layouts/AuthLayout';
@@ -8,6 +9,8 @@ import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { PublicLayout } from '@/layouts/PublicLayout';
 
 const HomePage = lazy(() => import('@/pages/public/HomePage'));
+const ShopPage = lazy(() => import('@/pages/public/ShopPage'));
+const ProductDetailsPage = lazy(() => import('@/pages/public/ProductDetailsPage'));
 const DesignSystemPage = lazy(() => import('@/pages/public/DesignSystemPage'));
 const NotFoundPage = lazy(() => import('@/pages/public/NotFoundPage'));
 
@@ -20,24 +23,13 @@ export function AppRoutes() {
           {/* Public Storefront Layout */}
           <Route element={<PublicLayout />}>
             <Route path="/" element={<HomePage />} />
+            <Route path="/shop" element={<ShopPage />} />
             <Route
               path="/products/:id"
               element={
-                <RoutePlaceholder
-                  title="Product Details"
-                  description="Protected Product Details view (full nutrition/description, store info, discounted pricing, and Add to Cart) will connect to the live backend API in the Shop & Details phase."
-                  layoutLabel="PublicLayout"
-                />
-              }
-            />
-            <Route
-              path="/shop"
-              element={
-                <RoutePlaceholder
-                  title="Grocery Shop"
-                  description="This route uses the shared PublicLayout. Dynamic product cards, advanced search, category filtering, and pagination will connect here once the backend catalog is wired."
-                  layoutLabel="PublicLayout"
-                />
+                <ProtectedRoute>
+                  <ProductDetailsPage />
+                </ProtectedRoute>
               }
             />
             <Route
