@@ -7,6 +7,7 @@ export interface AuthUser {
   role: UserRole;
   avatarUrl?: string;
   storeName?: string;
+  phone?: string;
 }
 
 export interface CartItem {

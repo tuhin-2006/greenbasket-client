@@ -25,10 +25,10 @@ import {
   Search,
   Store,
   Trash2,
-  User,
   UserCheck,
   Users,
 } from 'lucide-react';
+import { ProfileManager } from '@/components/dashboard/ProfileManager';
 import {
   Badge,
   Breadcrumbs,
@@ -49,7 +49,6 @@ import {
   TableSkeleton,
 } from '@/components/ui';
 import { api, getApiErrorMessage } from '@/services/api';
-import { useAuthStore } from '@/stores/authStore';
 import { notify } from '@/utils/toast';
 
 const PIE_COLORS = ['#176b45', '#104a32', '#65a30d', '#b7791f', '#1d6fa5', '#c63d35'];
@@ -134,7 +133,6 @@ export default function AdminDashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') || 'overview';
   const queryClient = useQueryClient();
-  const { user, setAuth } = useAuthStore();
 
   // Shared filter/pagination state
   const [search, setSearch] = useState('');
@@ -149,11 +147,6 @@ export default function AdminDashboardPage() {
   // Category modal
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [newCat, setNewCat] = useState({ name: '', image: '', description: '' });
-
-  // Profile
-  const [profileName, setProfileName] = useState(user?.name || '');
-  const [profileAvatar, setProfileAvatar] = useState(user?.avatarUrl || '');
-  const [savingProfile, setSavingProfile] = useState(false);
 
   const overviewQuery = useQuery({
     queryKey: ['admin', 'overview'],
@@ -286,22 +279,6 @@ export default function AdminDashboardPage() {
       queryClient.invalidateQueries({ queryKey: ['admin'] });
     } catch (err) {
       notify.error('Failed', getApiErrorMessage(err));
-    }
-  };
-
-  const handleSaveProfile = async () => {
-    setSavingProfile(true);
-    try {
-      const { data } = await api.patch('/users/profile', {
-        name: profileName,
-        avatarUrl: profileAvatar,
-      });
-      setAuth(data.user);
-      notify.success('Profile updated');
-    } catch (err) {
-      notify.error('Update failed', getApiErrorMessage(err));
-    } finally {
-      setSavingProfile(false);
     }
   };
 
@@ -631,19 +608,7 @@ export default function AdminDashboardPage() {
       )}
 
       {/* PROFILE */}
-      {tab === 'profile' && (
-        <Card className="max-w-xl p-6">
-          <div className="mb-5 flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-forest text-fresh-lime"><User className="h-6 w-6" /></div>
-            <div><p className="font-bold text-ink">{user?.name}</p><p className="text-xs text-muted-ink">{user?.email}</p></div>
-          </div>
-          <div className="space-y-4">
-            <Input label="Full Name" value={profileName} onChange={(e) => setProfileName(e.target.value)} />
-            <Input label="Avatar URL" value={profileAvatar} onChange={(e) => setProfileAvatar(e.target.value)} />
-            <Button isLoading={savingProfile} onClick={handleSaveProfile}>Save Changes</Button>
-          </div>
-        </Card>
-      )}
+      {tab === 'profile' && <ProfileManager />}
 
       {/* Create Store Modal */}
       <Modal open={storeModalOpen} onClose={() => setStoreModalOpen(false)} title="Create Store" footer={<><Button variant="ghost" onClick={() => setStoreModalOpen(false)}>Cancel</Button><Button onClick={handleCreateStore}>Create Store</Button></>}>

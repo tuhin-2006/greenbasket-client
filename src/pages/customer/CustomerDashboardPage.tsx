@@ -8,15 +8,14 @@ import {
   Package,
   RefreshCw,
   ShoppingBag,
-  User,
   XCircle,
 } from 'lucide-react';
+import { ProfileManager } from '@/components/dashboard/ProfileManager';
 import {
   Badge,
   Button,
   Card,
   EmptyState,
-  Input,
   Modal,
   StatCardSkeleton,
   Table,
@@ -28,7 +27,6 @@ import {
   TableSkeleton,
 } from '@/components/ui';
 import { api, getApiErrorMessage } from '@/services/api';
-import { useAuthStore } from '@/stores/authStore';
 import { notify } from '@/utils/toast';
 
 interface OrderRecord {
@@ -67,12 +65,8 @@ export default function CustomerDashboardPage() {
   const [searchParams] = useSearchParams();
   const tab = searchParams.get('tab') || 'overview';
   const queryClient = useQueryClient();
-  const { user, setAuth } = useAuthStore();
 
   const [selectedOrder, setSelectedOrder] = useState<OrderRecord | null>(null);
-  const [profileName, setProfileName] = useState(user?.name || '');
-  const [profileAvatar, setProfileAvatar] = useState(user?.avatarUrl || '');
-  const [savingProfile, setSavingProfile] = useState(false);
 
   const overviewQuery = useQuery({
     queryKey: ['customer', 'overview'],
@@ -100,22 +94,6 @@ export default function CustomerDashboardPage() {
       queryClient.invalidateQueries({ queryKey: ['customer'] });
     } catch (error) {
       notify.error('Could not cancel order', getApiErrorMessage(error));
-    }
-  };
-
-  const handleSaveProfile = async () => {
-    setSavingProfile(true);
-    try {
-      const { data } = await api.patch('/users/profile', {
-        name: profileName,
-        avatarUrl: profileAvatar,
-      });
-      setAuth(data.user);
-      notify.success('Profile updated', 'Your personal details have been saved.');
-    } catch (error) {
-      notify.error('Update failed', getApiErrorMessage(error));
-    } finally {
-      setSavingProfile(false);
     }
   };
 
@@ -329,36 +307,7 @@ export default function CustomerDashboardPage() {
       )}
 
       {/* PROFILE TAB */}
-      {tab === 'profile' && (
-        <Card className="max-w-xl p-6">
-          <div className="mb-5 flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-forest text-fresh-lime">
-              <User className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="font-[var(--font-display)] text-base font-bold text-ink">{user?.name}</p>
-              <p className="text-xs text-muted-ink">{user?.email}</p>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <Input
-              label="Full Name"
-              value={profileName}
-              onChange={(e) => setProfileName(e.target.value)}
-            />
-            <Input
-              label="Avatar URL"
-              value={profileAvatar}
-              onChange={(e) => setProfileAvatar(e.target.value)}
-              placeholder="https://example.com/photo.jpg"
-            />
-            <Button onClick={handleSaveProfile} isLoading={savingProfile}>
-              Save Changes
-            </Button>
-          </div>
-        </Card>
-      )}
+      {tab === 'profile' && <ProfileManager showAddresses />}
 
       {/* Order Details Modal */}
       <Modal

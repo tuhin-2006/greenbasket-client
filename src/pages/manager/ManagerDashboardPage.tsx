@@ -27,8 +27,8 @@ import {
   Store,
   Trash2,
   Upload,
-  User,
 } from 'lucide-react';
+import { ProfileManager } from '@/components/dashboard/ProfileManager';
 import {
   Badge,
   Breadcrumbs,
@@ -50,7 +50,6 @@ import {
 } from '@/components/ui';
 import { GROCERY_CATEGORIES } from '@/constants/catalog';
 import { api, getApiErrorMessage } from '@/services/api';
-import { useAuthStore } from '@/stores/authStore';
 import { notify } from '@/utils/toast';
 
 interface ManagerOverview {
@@ -103,7 +102,6 @@ export default function ManagerDashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') || 'overview';
   const queryClient = useQueryClient();
-  const { user, setAuth } = useAuthStore();
 
   // Store product filters
   const [search, setSearch] = useState('');
@@ -128,11 +126,6 @@ export default function ManagerDashboardPage() {
   });
   const [uploading, setUploading] = useState(false);
   const [creating, setCreating] = useState(false);
-
-  // Profile state
-  const [profileName, setProfileName] = useState(user?.name || '');
-  const [profileAvatar, setProfileAvatar] = useState(user?.avatarUrl || '');
-  const [savingProfile, setSavingProfile] = useState(false);
 
   const overviewQuery = useQuery({
     queryKey: ['manager', 'overview'],
@@ -278,22 +271,6 @@ export default function ManagerDashboardPage() {
       queryClient.invalidateQueries({ queryKey: ['manager'] });
     } catch (error) {
       notify.error('Status update failed', getApiErrorMessage(error));
-    }
-  };
-
-  const handleSaveProfile = async () => {
-    setSavingProfile(true);
-    try {
-      const { data } = await api.patch('/users/profile', {
-        name: profileName,
-        avatarUrl: profileAvatar,
-      });
-      setAuth(data.user);
-      notify.success('Profile updated', 'Manager details saved.');
-    } catch (error) {
-      notify.error('Update failed', getApiErrorMessage(error));
-    } finally {
-      setSavingProfile(false);
     }
   };
 
@@ -665,26 +642,7 @@ export default function ManagerDashboardPage() {
       )}
 
       {/* PROFILE */}
-      {tab === 'profile' && (
-        <Card className="max-w-xl p-6">
-          <div className="mb-5 flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-forest text-fresh-lime">
-              <User className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="font-bold text-ink">{user?.name}</p>
-              <p className="text-xs text-muted-ink">{user?.email}</p>
-            </div>
-          </div>
-          <div className="space-y-4">
-            <Input label="Full Name" value={profileName} onChange={(e) => setProfileName(e.target.value)} />
-            <Input label="Avatar URL" value={profileAvatar} onChange={(e) => setProfileAvatar(e.target.value)} />
-            <Button onClick={handleSaveProfile} isLoading={savingProfile}>
-              Save Changes
-            </Button>
-          </div>
-        </Card>
-      )}
+      {tab === 'profile' && <ProfileManager />}
 
       {/* Edit Modal */}
       <Modal
