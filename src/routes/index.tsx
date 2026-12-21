@@ -21,6 +21,7 @@ const PaymentCallbackPage = lazy(() => import('@/pages/customer/PaymentCallbackP
 const ManagerDashboardPage = lazy(() => import('@/pages/manager/ManagerDashboardPage'));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
 const DesignSystemPage = lazy(() => import('@/pages/public/DesignSystemPage'));
+const InfoPage = lazy(() => import('@/pages/public/InfoPage'));
 const NotFoundPage = lazy(() => import('@/pages/public/NotFoundPage'));
 
 export function AppRoutes() {
@@ -62,6 +63,11 @@ export function AppRoutes() {
               path="/payment/cancel"
               element={<PaymentCallbackPage outcome="cancel" />}
             />
+            <Route path="/help" element={<InfoPage topic="help" />} />
+            <Route path="/delivery-info" element={<InfoPage topic="delivery" />} />
+            <Route path="/returns" element={<InfoPage topic="returns" />} />
+            <Route path="/privacy" element={<InfoPage topic="privacy" />} />
+            <Route path="/terms" element={<InfoPage topic="terms" />} />
             <Route path="/design-system" element={<DesignSystemPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

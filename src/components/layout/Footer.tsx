@@ -42,7 +42,6 @@ const QUICK_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'Shop Groceries', to: '/shop' },
   { label: 'Shopping Cart', to: '/cart' },
-  { label: 'Design System', to: '/design-system' },
   { label: 'Login', to: '/login' },
   { label: 'Create Account', to: '/register' },
 ];
@@ -57,9 +56,9 @@ const CATEGORIES = [
 ];
 
 const SUPPORT_LINKS = [
-  { label: 'Help Center', to: '/shop' },
-  { label: 'Delivery Information', to: '/shop' },
-  { label: 'Returns & Refunds', to: '/shop' },
+  { label: 'Help Center', to: '/help' },
+  { label: 'Delivery Information', to: '/delivery-info' },
+  { label: 'Returns & Refunds', to: '/returns' },
   { label: 'Track Your Order', to: '/dashboard/customer' },
 ];
 
@@ -242,10 +241,10 @@ export function Footer() {
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-white/60 sm:flex-row">
           <p>&copy; {new Date().getFullYear()} GreenBasket. All rights reserved.</p>
           <div className="flex items-center gap-5">
-            <Link to="/" className="hover:text-white">
+            <Link to="/privacy" className="hover:text-white">
               Privacy Policy
             </Link>
-            <Link to="/" className="hover:text-white">
+            <Link to="/terms" className="hover:text-white">
               Terms of Service
             </Link>
           </div>
