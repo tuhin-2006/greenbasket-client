@@ -3,35 +3,13 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { Button, Input } from '@/components/ui';
 import { loginSchema, type LoginFormValues } from '@/schemas/auth.schema';
 import { getApiErrorMessage } from '@/services/api';
 import { authService } from '@/services/authService';
 import { getRoleDashboardPath, useAuthStore } from '@/stores/authStore';
 import { notify } from '@/utils/toast';
-
-function GoogleIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.83Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.13 0-5.78-2.11-6.72-4.95H1.27v3.1A12 12 0 0 0 12 24Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.28 14.3a7.22 7.22 0 0 1 0-4.6V6.6H1.27a12 12 0 0 0 0 10.8l4.01-3.1Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.6l4.01 3.1c.94-2.84 3.59-4.95 6.72-4.95Z"
-      />
-    </svg>
-  );
-}
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -53,25 +31,13 @@ export default function LoginPage() {
   const onSubmit = async (values: LoginFormValues) => {
     try {
       const result = await authService.login(values);
-      setAuth(result.user, result.accessToken ?? null);
+      setAuth(result.user, result.accessToken ?? null, result.refreshToken ?? null);
       notify.success('Welcome back!', `Signed in as ${result.user.name}.`);
       const destination = intendedFrom || getRoleDashboardPath(result.user.role);
       navigate(destination, { replace: true });
     } catch (error) {
       notify.error('Sign in failed', getApiErrorMessage(error));
     }
-  };
-
-  const handleGoogleClick = () => {
-    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-    if (!clientId || clientId === 'your_google_oauth_client_id') {
-      notify.info(
-        'Google OAuth not configured yet',
-        'Set VITE_GOOGLE_CLIENT_ID and GOOGLE_CLIENT_ID in your .env files after creating credentials in Google Cloud Console.',
-      );
-      return;
-    }
-    notify.info('Google Sign-In', 'Use the Google Identity prompt to authenticate.');
   };
 
   return (
@@ -142,16 +108,7 @@ export default function LoginPage() {
         <span className="h-px flex-1 bg-border-subtle" />
       </div>
 
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className="w-full"
-        leftIcon={<GoogleIcon />}
-        onClick={handleGoogleClick}
-      >
-        Continue with Google
-      </Button>
+      <GoogleSignInButton mode="signin" redirectTo={intendedFrom} />
 
       <p className="mt-6 text-center text-sm text-muted-ink">
         New to GreenBasket?{' '}

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, Circle, Eye, EyeOff, Image, Lock, Mail, Store, User } from 'lucide-react';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { Button, Input, Select } from '@/components/ui';
 import { registerSchema, type RegisterFormValues } from '@/schemas/auth.schema';
 import { getApiErrorMessage } from '@/services/api';
@@ -158,6 +159,14 @@ export default function RegisterPage() {
           Register Account
         </Button>
       </form>
+
+      <div className="my-5 flex items-center gap-3 text-xs text-muted-ink">
+        <span className="h-px flex-1 bg-border-subtle" />
+        <span>or sign up with</span>
+        <span className="h-px flex-1 bg-border-subtle" />
+      </div>
+
+      <GoogleSignInButton mode="signup" />
 
       <p className="mt-6 text-center text-sm text-muted-ink">
         Already have an account?{' '}
