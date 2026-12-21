@@ -3,7 +3,6 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { LoadingScreen } from '@/components/common/LoadingScreen';
 import { ProtectedRoute } from '@/components/common/ProtectedRoute';
 import { ScrollToTop } from '@/components/common/ScrollToTop';
-import { RoutePlaceholder } from '@/components/shared/RoutePlaceholder';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { PublicLayout } from '@/layouts/PublicLayout';
@@ -20,6 +19,7 @@ const CheckoutPage = lazy(() => import('@/pages/customer/CheckoutPage'));
 const CustomerDashboardPage = lazy(() => import('@/pages/customer/CustomerDashboardPage'));
 const PaymentCallbackPage = lazy(() => import('@/pages/customer/PaymentCallbackPage'));
 const ManagerDashboardPage = lazy(() => import('@/pages/manager/ManagerDashboardPage'));
+const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
 const DesignSystemPage = lazy(() => import('@/pages/public/DesignSystemPage'));
 const NotFoundPage = lazy(() => import('@/pages/public/NotFoundPage'));
 
@@ -102,16 +102,7 @@ export function AppRoutes() {
               </ProtectedRoute>
             }
           >
-            <Route
-              path="/dashboard/admin"
-              element={
-                <RoutePlaceholder
-                  title="Admin Dashboard"
-                  description="Platform administration workspace ready for store manager activation, transaction filters, and aggregated analytics."
-                  layoutLabel="DashboardLayout (Admin)"
-                />
-              }
-            />
+            <Route path="/dashboard/admin" element={<AdminDashboardPage />} />
           </Route>
         </Routes>
       </Suspense>

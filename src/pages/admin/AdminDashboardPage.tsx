@@ -1,0 +1,668 @@
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
+  CheckCircle2,
+  Clock,
+  DollarSign,
+  Package,
+  Plus,
+  RefreshCw,
+  Search,
+  Store,
+  Trash2,
+  User,
+  UserCheck,
+  Users,
+} from 'lucide-react';
+import {
+  Badge,
+  Breadcrumbs,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  Modal,
+  Pagination,
+  Select,
+  StatCardSkeleton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableSkeleton,
+} from '@/components/ui';
+import { api, getApiErrorMessage } from '@/services/api';
+import { useAuthStore } from '@/stores/authStore';
+import { notify } from '@/utils/toast';
+
+const PIE_COLORS = ['#176b45', '#104a32', '#65a30d', '#b7791f', '#1d6fa5', '#c63d35'];
+
+interface AdminOverview {
+  totalCustomers: number;
+  totalStoreManagers: number;
+  totalStores: number;
+  totalProducts: number;
+  totalOrders: number;
+  pendingOrders: number;
+  deliveredOrders: number;
+  totalRevenue: number;
+  monthlyRevenue: Array<{ _id: string; revenue: number; transactions: number }>;
+  categoryDistribution: Array<{ name: string; value: number }>;
+  orderStatusBreakdown: Array<{ name: string; value: number }>;
+  recentOrders: Array<{
+    _id: string;
+    orderNumber: string;
+    customerName: string;
+    storeName: string;
+    totalAmount: number;
+    orderStatus: string;
+    paymentStatus: string;
+  }>;
+}
+
+interface ManagerRow {
+  _id: string;
+  name: string;
+  email: string;
+  status: 'active' | 'pending' | 'suspended';
+  storeName?: string;
+}
+
+interface UserRow {
+  _id: string;
+  name: string;
+  email: string;
+  role: string;
+  status: 'active' | 'pending' | 'suspended';
+}
+
+interface StoreRow {
+  _id: string;
+  name: string;
+  address: string;
+  contact: string;
+  status: string;
+  manager?: { name: string; email: string };
+}
+
+interface CategoryRow {
+  _id: string;
+  name: string;
+  slug: string;
+  image?: string;
+  isActive: boolean;
+}
+
+interface ProductRow {
+  _id: string;
+  name: string;
+  categoryName: string;
+  storeName: string;
+  price: number;
+  stock: number;
+  isAvailable: boolean;
+}
+
+interface TransactionRow {
+  _id: string;
+  transactionId: string;
+  orderNumber: string;
+  customerName: string;
+  amount: number;
+  status: string;
+  createdAt: string;
+}
+
+export default function AdminDashboardPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('tab') || 'overview';
+  const queryClient = useQueryClient();
+  const { user, setAuth } = useAuthStore();
+
+  // Shared filter/pagination state
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [page, setPage] = useState(1);
+
+  // Store modal
+  const [storeModalOpen, setStoreModalOpen] = useState(false);
+  const [newStore, setNewStore] = useState({ name: '', managerId: '', address: '', contact: '' });
+
+  // Category modal
+  const [catModalOpen, setCatModalOpen] = useState(false);
+  const [newCat, setNewCat] = useState({ name: '', image: '', description: '' });
+
+  // Profile
+  const [profileName, setProfileName] = useState(user?.name || '');
+  const [profileAvatar, setProfileAvatar] = useState(user?.avatarUrl || '');
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  const overviewQuery = useQuery({
+    queryKey: ['admin', 'overview'],
+    queryFn: async () => (await api.get<{ data: AdminOverview }>('/admin/overview')).data.data,
+    retry: 0,
+  });
+
+  const managersQuery = useQuery({
+    queryKey: ['admin', 'managers', search, statusFilter],
+    queryFn: async () =>
+      (await api.get<{ data: ManagerRow[] }>('/admin/managers', {
+        params: { search: search || undefined, status: statusFilter || undefined },
+      })).data.data,
+    enabled: tab === 'managers' || tab === 'stores',
+    retry: 0,
+  });
+
+  const usersQuery = useQuery({
+    queryKey: ['admin', 'users', search, roleFilter, statusFilter],
+    queryFn: async () =>
+      (await api.get<{ data: UserRow[] }>('/admin/users', {
+        params: { search: search || undefined, role: roleFilter || undefined, status: statusFilter || undefined },
+      })).data.data,
+    enabled: tab === 'users',
+    retry: 0,
+  });
+
+  const storesQuery = useQuery({
+    queryKey: ['admin', 'stores'],
+    queryFn: async () => (await api.get<{ data: StoreRow[] }>('/admin/stores')).data.data,
+    enabled: tab === 'stores',
+    retry: 0,
+  });
+
+  const categoriesQuery = useQuery({
+    queryKey: ['admin', 'categories'],
+    queryFn: async () => (await api.get<{ data: CategoryRow[] }>('/categories')).data.data,
+    enabled: tab === 'categories',
+    retry: 0,
+  });
+
+  const productsQuery = useQuery({
+    queryKey: ['admin', 'products', search, page],
+    queryFn: async () =>
+      (await api.get<{ data: ProductRow[]; pagination: { page: number; totalPages: number } }>('/admin/products', {
+        params: { search: search || undefined, page, limit: 10 },
+      })).data,
+    enabled: tab === 'products',
+    retry: 0,
+  });
+
+  const txnQuery = useQuery({
+    queryKey: ['admin', 'transactions', statusFilter, page],
+    queryFn: async () =>
+      (await api.get<{ data: TransactionRow[]; pagination: { page: number; totalPages: number } }>('/admin/transactions', {
+        params: { status: statusFilter || undefined, page, limit: 10 },
+      })).data,
+    enabled: tab === 'transactions',
+    retry: 0,
+  });
+
+  const handleManagerStatus = async (id: string, status: 'active' | 'suspended') => {
+    try {
+      await api.patch(`/admin/managers/${id}/status`, { status });
+      notify.success('Updated', `Manager account marked ${status}.`);
+      queryClient.invalidateQueries({ queryKey: ['admin'] });
+    } catch (err) {
+      notify.error('Failed', getApiErrorMessage(err));
+    }
+  };
+
+  const handleUserStatus = async (id: string, status: 'active' | 'suspended') => {
+    try {
+      await api.patch(`/admin/users/${id}/status`, { status });
+      notify.success('Updated', `User account marked ${status}.`);
+      queryClient.invalidateQueries({ queryKey: ['admin'] });
+    } catch (err) {
+      notify.error('Failed', getApiErrorMessage(err));
+    }
+  };
+
+  const handleCreateStore = async () => {
+    try {
+      await api.post('/admin/stores', newStore);
+      notify.success('Store created', `${newStore.name} is now active.`);
+      setStoreModalOpen(false);
+      setNewStore({ name: '', managerId: '', address: '', contact: '' });
+      queryClient.invalidateQueries({ queryKey: ['admin'] });
+    } catch (err) {
+      notify.error('Create failed', getApiErrorMessage(err));
+    }
+  };
+
+  const handleDeleteStore = async (id: string) => {
+    try {
+      await api.delete(`/admin/stores/${id}`);
+      notify.success('Store removed');
+      queryClient.invalidateQueries({ queryKey: ['admin'] });
+    } catch (err) {
+      notify.error('Delete failed', getApiErrorMessage(err));
+    }
+  };
+
+  const handleCreateCategory = async () => {
+    try {
+      await api.post('/categories', newCat);
+      notify.success('Category added', `${newCat.name} created.`);
+      setCatModalOpen(false);
+      setNewCat({ name: '', image: '', description: '' });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
+    } catch (err) {
+      notify.error('Failed', getApiErrorMessage(err));
+    }
+  };
+
+  const handleDeleteCategory = async (id: string) => {
+    try {
+      await api.delete(`/categories/${id}`);
+      notify.success('Category deleted');
+      queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
+    } catch (err) {
+      notify.error('Failed', getApiErrorMessage(err));
+    }
+  };
+
+  const handleDeleteProduct = async (id: string) => {
+    try {
+      await api.delete(`/products/${id}`);
+      notify.success('Product removed');
+      queryClient.invalidateQueries({ queryKey: ['admin'] });
+    } catch (err) {
+      notify.error('Failed', getApiErrorMessage(err));
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    setSavingProfile(true);
+    try {
+      const { data } = await api.patch('/users/profile', {
+        name: profileName,
+        avatarUrl: profileAvatar,
+      });
+      setAuth(data.user);
+      notify.success('Profile updated');
+    } catch (err) {
+      notify.error('Update failed', getApiErrorMessage(err));
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const ov = overviewQuery.data;
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Breadcrumbs
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'Admin Dashboard', onClick: () => setSearchParams({}) },
+            { label: tab === 'overview' ? 'Overview' : tab },
+          ]}
+        />
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="font-[var(--font-display)] text-2xl font-extrabold capitalize text-deep-green sm:text-3xl">
+              {tab === 'overview' ? 'Platform Overview' : `Manage ${tab}`}
+            </h1>
+            <p className="mt-1 text-sm text-muted-ink">
+              Real-time MongoDB analytics, stores, users, catalog, and verified transactions.
+            </p>
+          </div>
+          {tab === 'stores' && (
+            <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setStoreModalOpen(true)}>
+              Create Store
+            </Button>
+          )}
+          {tab === 'categories' && (
+            <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCatModalOpen(true)}>
+              Add Category
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* OVERVIEW */}
+      {tab === 'overview' && (
+        <>
+          {overviewQuery.isLoading ? (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, i) => <StatCardSkeleton key={i} />)}
+            </div>
+          ) : overviewQuery.isError ? (
+            <EmptyState
+              icon={<RefreshCw className="h-6 w-6" />}
+              title="Unable to load platform metrics"
+              description={getApiErrorMessage(overviewQuery.error)}
+              action={<Button variant="outline" size="sm" onClick={() => overviewQuery.refetch()}>Retry</Button>}
+            />
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {[
+                  { label: 'Total Customers', value: ov?.totalCustomers ?? 0, icon: <Users className="h-4.5 w-4.5" />, cls: 'bg-forest-50 text-forest' },
+                  { label: 'Store Managers', value: ov?.totalStoreManagers ?? 0, icon: <UserCheck className="h-4.5 w-4.5" />, cls: 'bg-forest-100 text-deep-green' },
+                  { label: 'Total Stores', value: ov?.totalStores ?? 0, icon: <Store className="h-4.5 w-4.5" />, cls: 'bg-info-soft text-info' },
+                  { label: 'Total Products', value: ov?.totalProducts ?? 0, icon: <Package className="h-4.5 w-4.5" />, cls: 'bg-forest-50 text-forest' },
+                  { label: 'Total Orders', value: ov?.totalOrders ?? 0, icon: <Package className="h-4.5 w-4.5" />, cls: 'bg-forest-50 text-forest' },
+                  { label: 'Pending Orders', value: ov?.pendingOrders ?? 0, icon: <Clock className="h-4.5 w-4.5" />, cls: 'bg-warning-soft text-warning' },
+                  { label: 'Delivered Orders', value: ov?.deliveredOrders ?? 0, icon: <CheckCircle2 className="h-4.5 w-4.5" />, cls: 'bg-forest-100 text-deep-green' },
+                  { label: 'Total Revenue', value: `$${(ov?.totalRevenue ?? 0).toFixed(2)}`, icon: <DollarSign className="h-4.5 w-4.5" />, cls: 'bg-lime-soft text-deep-green' },
+                ].map((s) => (
+                  <Card key={s.label} className="p-5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium text-muted-ink">{s.label}</span>
+                      <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${s.cls}`}>{s.icon}</span>
+                    </div>
+                    <p className="mt-3 font-[var(--font-display)] text-2xl font-extrabold text-ink">{s.value}</p>
+                  </Card>
+                ))}
+              </div>
+
+              <div className="grid gap-5 lg:grid-cols-2">
+                <Card className="p-5">
+                  <h2 className="font-[var(--font-display)] text-base font-bold text-ink">Revenue Overview</h2>
+                  <div className="mt-4 h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={ov?.monthlyRevenue || []}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e8e1" />
+                        <XAxis dataKey="_id" fontSize={12} />
+                        <YAxis fontSize={12} />
+                        <Tooltip />
+                        <Area type="monotone" dataKey="revenue" stroke="#176b45" fill="#b8e986" fillOpacity={0.5} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </Card>
+
+                <Card className="p-5">
+                  <h2 className="font-[var(--font-display)] text-base font-bold text-ink">Category Distribution</h2>
+                  <div className="mt-4 h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie data={ov?.categoryDistribution || []} dataKey="value" nameKey="name" innerRadius={50} outerRadius={85}>
+                          {(ov?.categoryDistribution || []).map((_, idx) => (
+                            <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                </Card>
+              </div>
+
+              <div className="grid gap-5 lg:grid-cols-12">
+                <Card className="p-5 lg:col-span-5">
+                  <h2 className="font-[var(--font-display)] text-base font-bold text-ink">Order Statistics</h2>
+                  <div className="mt-4 h-56">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={ov?.orderStatusBreakdown || []}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e8e1" />
+                        <XAxis dataKey="name" fontSize={11} />
+                        <YAxis allowDecimals={false} fontSize={11} />
+                        <Tooltip />
+                        <Bar dataKey="value" fill="#104a32" radius={[6, 6, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </Card>
+
+                <div className="lg:col-span-7">
+                  <h2 className="mb-3 font-[var(--font-display)] text-base font-bold text-ink">Recent Sales</h2>
+                  {!ov?.recentOrders?.length ? (
+                    <EmptyState title="No recent orders" description="Recent marketplace orders will appear here." />
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Order</TableHead>
+                          <TableHead>Customer</TableHead>
+                          <TableHead>Amount</TableHead>
+                          <TableHead>Status</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {ov.recentOrders.map((o) => (
+                          <TableRow key={o._id}>
+                            <TableCell className="font-mono text-xs font-semibold text-deep-green">{o.orderNumber}</TableCell>
+                            <TableCell>{o.customerName}</TableCell>
+                            <TableCell className="font-semibold">${o.totalAmount.toFixed(2)}</TableCell>
+                            <TableCell><Badge variant={o.orderStatus === 'delivered' ? 'success' : 'soft'}>{o.orderStatus}</Badge></TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+        </>
+      )}
+
+      {/* STORE MANAGERS */}
+      {tab === 'managers' && (
+        <div className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Input placeholder="Search managers..." value={search} onChange={(e) => setSearch(e.target.value)} leftIcon={<Search className="h-4 w-4" />} />
+            <div className="sm:w-48">
+              <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} options={[{ label: 'All Statuses', value: '' }, { label: 'Pending', value: 'pending' }, { label: 'Active', value: 'active' }, { label: 'Suspended', value: 'suspended' }]} />
+            </div>
+          </div>
+          {managersQuery.isLoading ? <TableSkeleton rows={5} cols={5} /> : !managersQuery.data?.length ? (
+            <EmptyState title="No store managers found" description="Registered Store Managers will appear here for approval." />
+          ) : (
+            <Table>
+              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Store</TableHead><TableHead>Status</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {managersQuery.data.map((m) => (
+                  <TableRow key={m._id}>
+                    <TableCell className="font-semibold">{m.name}</TableCell>
+                    <TableCell>{m.email}</TableCell>
+                    <TableCell>{m.storeName || '—'}</TableCell>
+                    <TableCell><Badge variant={m.status === 'active' ? 'success' : m.status === 'pending' ? 'warning' : 'danger'}>{m.status}</Badge></TableCell>
+                    <TableCell>
+                      {m.status === 'active' ? (
+                        <Button variant="outline" size="sm" onClick={() => handleManagerStatus(m._id, 'suspended')}>Deactivate</Button>
+                      ) : (
+                        <Button size="sm" onClick={() => handleManagerStatus(m._id, 'active')}>{m.status === 'pending' ? 'Approve' : 'Activate'}</Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </div>
+      )}
+
+      {/* STORES */}
+      {tab === 'stores' && (
+        storesQuery.isLoading ? <TableSkeleton rows={4} cols={5} /> : !storesQuery.data?.length ? (
+          <EmptyState title="No stores yet" description="Create a store and assign a Store Manager." action={<Button onClick={() => setStoreModalOpen(true)}>Create Store</Button>} />
+        ) : (
+          <Table>
+            <TableHeader><TableRow><TableHead>Store Name</TableHead><TableHead>Manager</TableHead><TableHead>Address</TableHead><TableHead>Status</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {storesQuery.data.map((s) => (
+                <TableRow key={s._id}>
+                  <TableCell className="font-semibold">{s.name}</TableCell>
+                  <TableCell>{s.manager?.name || 'Unassigned'}</TableCell>
+                  <TableCell className="text-xs text-muted-ink">{s.address}</TableCell>
+                  <TableCell><Badge variant={s.status === 'active' ? 'success' : 'warning'}>{s.status}</Badge></TableCell>
+                  <TableCell><Button variant="ghost" size="sm" className="text-danger" onClick={() => handleDeleteStore(s._id)}><Trash2 className="h-4 w-4" /></Button></TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )
+      )}
+
+      {/* USERS */}
+      {tab === 'users' && (
+        <div className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Input placeholder="Search users..." value={search} onChange={(e) => setSearch(e.target.value)} leftIcon={<Search className="h-4 w-4" />} />
+            <div className="sm:w-44"><Select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} options={[{ label: 'All Roles', value: '' }, { label: 'Customer', value: 'customer' }, { label: 'Manager', value: 'manager' }]} /></div>
+            <div className="sm:w-44"><Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} options={[{ label: 'All Statuses', value: '' }, { label: 'Active', value: 'active' }, { label: 'Suspended', value: 'suspended' }]} /></div>
+          </div>
+          {usersQuery.isLoading ? <TableSkeleton rows={5} cols={5} /> : !usersQuery.data?.length ? (
+            <EmptyState title="No users found" description="Try clearing your filters." />
+          ) : (
+            <Table>
+              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Role</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
+              <TableBody>
+                {usersQuery.data.map((u) => (
+                  <TableRow key={u._id}>
+                    <TableCell className="font-semibold">{u.name}</TableCell>
+                    <TableCell>{u.email}</TableCell>
+                    <TableCell className="capitalize">{u.role}</TableCell>
+                    <TableCell><Badge variant={u.status === 'active' ? 'success' : 'danger'}>{u.status}</Badge></TableCell>
+                    <TableCell>
+                      <Button variant="outline" size="sm" onClick={() => handleUserStatus(u._id, u.status === 'active' ? 'suspended' : 'active')}>
+                        {u.status === 'active' ? 'Suspend' : 'Activate'}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </div>
+      )}
+
+      {/* CATEGORIES */}
+      {tab === 'categories' && (
+        categoriesQuery.isLoading ? <TableSkeleton rows={5} cols={3} /> : !categoriesQuery.data?.length ? (
+          <EmptyState title="No categories yet" description="Add grocery categories to organize the shop." action={<Button onClick={() => setCatModalOpen(true)}>Add Category</Button>} />
+        ) : (
+          <Table>
+            <TableHeader><TableRow><TableHead>Category</TableHead><TableHead>Slug</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {categoriesQuery.data.map((c) => (
+                <TableRow key={c._id}>
+                  <TableCell className="font-semibold">{c.name}</TableCell>
+                  <TableCell className="font-mono text-xs">{c.slug}</TableCell>
+                  <TableCell><Badge variant={c.isActive ? 'success' : 'warning'}>{c.isActive ? 'Active' : 'Inactive'}</Badge></TableCell>
+                  <TableCell><Button variant="ghost" size="sm" className="text-danger" onClick={() => handleDeleteCategory(c._id)}><Trash2 className="h-4 w-4" /></Button></TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )
+      )}
+
+      {/* PRODUCTS */}
+      {tab === 'products' && (
+        <div className="space-y-4">
+          <Input placeholder="Search all products..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} leftIcon={<Search className="h-4 w-4" />} />
+          {productsQuery.isLoading ? <TableSkeleton rows={5} cols={5} /> : !productsQuery.data?.data?.length ? (
+            <EmptyState title="No products found" description="Products across all stores appear here." />
+          ) : (
+            <>
+              <Table>
+                <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Category</TableHead><TableHead>Store</TableHead><TableHead>Price</TableHead><TableHead>Stock</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {productsQuery.data.data.map((p) => (
+                    <TableRow key={p._id}>
+                      <TableCell className="font-semibold">{p.name}</TableCell>
+                      <TableCell>{p.categoryName}</TableCell>
+                      <TableCell>{p.storeName}</TableCell>
+                      <TableCell>${p.price.toFixed(2)}</TableCell>
+                      <TableCell><Badge variant={p.stock > 0 ? 'success' : 'danger'}>{p.stock}</Badge></TableCell>
+                      <TableCell><Button variant="ghost" size="sm" className="text-danger" onClick={() => handleDeleteProduct(p._id)}><Trash2 className="h-4 w-4" /></Button></TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <Pagination currentPage={productsQuery.data.pagination.page} totalPages={productsQuery.data.pagination.totalPages} onPageChange={setPage} />
+            </>
+          )}
+        </div>
+      )}
+
+      {/* TRANSACTIONS */}
+      {tab === 'transactions' && (
+        <div className="space-y-4">
+          <div className="sm:w-56">
+            <Select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} options={[{ label: 'All Payment Statuses', value: '' }, { label: 'Paid', value: 'paid' }, { label: 'Pending', value: 'pending' }, { label: 'Failed', value: 'failed' }, { label: 'Cancelled', value: 'cancelled' }]} />
+          </div>
+          {txnQuery.isLoading ? <TableSkeleton rows={5} cols={6} /> : !txnQuery.data?.data?.length ? (
+            <EmptyState title="No payment transactions available" description="Verified Stripe and COD transactions will appear here." />
+          ) : (
+            <>
+              <Table>
+                <TableHeader><TableRow><TableHead>Transaction ID</TableHead><TableHead>Order #</TableHead><TableHead>Customer</TableHead><TableHead>Amount</TableHead><TableHead>Status</TableHead><TableHead>Date</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {txnQuery.data.data.map((t) => (
+                    <TableRow key={t._id}>
+                      <TableCell className="font-mono text-xs">{t.transactionId}</TableCell>
+                      <TableCell className="font-mono text-xs font-semibold text-deep-green">{t.orderNumber}</TableCell>
+                      <TableCell>{t.customerName}</TableCell>
+                      <TableCell className="font-semibold">${t.amount.toFixed(2)}</TableCell>
+                      <TableCell><Badge variant={t.status === 'paid' ? 'success' : t.status === 'pending' ? 'warning' : 'danger'}>{t.status}</Badge></TableCell>
+                      <TableCell className="text-xs text-muted-ink">{new Date(t.createdAt).toLocaleDateString()}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <Pagination currentPage={txnQuery.data.pagination.page} totalPages={txnQuery.data.pagination.totalPages} onPageChange={setPage} />
+            </>
+          )}
+        </div>
+      )}
+
+      {/* PROFILE */}
+      {tab === 'profile' && (
+        <Card className="max-w-xl p-6">
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-forest text-fresh-lime"><User className="h-6 w-6" /></div>
+            <div><p className="font-bold text-ink">{user?.name}</p><p className="text-xs text-muted-ink">{user?.email}</p></div>
+          </div>
+          <div className="space-y-4">
+            <Input label="Full Name" value={profileName} onChange={(e) => setProfileName(e.target.value)} />
+            <Input label="Avatar URL" value={profileAvatar} onChange={(e) => setProfileAvatar(e.target.value)} />
+            <Button isLoading={savingProfile} onClick={handleSaveProfile}>Save Changes</Button>
+          </div>
+        </Card>
+      )}
+
+      {/* Create Store Modal */}
+      <Modal open={storeModalOpen} onClose={() => setStoreModalOpen(false)} title="Create Store" footer={<><Button variant="ghost" onClick={() => setStoreModalOpen(false)}>Cancel</Button><Button onClick={handleCreateStore}>Create Store</Button></>}>
+        <div className="space-y-4">
+          <Input label="Store Name" value={newStore.name} onChange={(e) => setNewStore({ ...newStore, name: e.target.value })} />
+          <Select label="Assign Manager" value={newStore.managerId} onChange={(e) => setNewStore({ ...newStore, managerId: e.target.value })} placeholder="Select manager..." options={(managersQuery.data || []).map((m) => ({ label: `${m.name} (${m.email})`, value: m._id }))} />
+          <Input label="Address" value={newStore.address} onChange={(e) => setNewStore({ ...newStore, address: e.target.value })} />
+          <Input label="Contact" value={newStore.contact} onChange={(e) => setNewStore({ ...newStore, contact: e.target.value })} />
+        </div>
+      </Modal>
+
+      {/* Add Category Modal */}
+      <Modal open={catModalOpen} onClose={() => setCatModalOpen(false)} title="Add Category" footer={<><Button variant="ghost" onClick={() => setCatModalOpen(false)}>Cancel</Button><Button onClick={handleCreateCategory}>Add Category</Button></>}>
+        <div className="space-y-4">
+          <Input label="Category Name" value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value })} />
+          <Input label="Image URL" value={newCat.image} onChange={(e) => setNewCat({ ...newCat, image: e.target.value })} />
+          <Input label="Description" value={newCat.description} onChange={(e) => setNewCat({ ...newCat, description: e.target.value })} />
+        </div>
+      </Modal>
+    </div>
+  );
+}
