@@ -35,6 +35,8 @@ export interface Product {
   image: string;
   images?: string[];
   isFeatured?: boolean;
+  averageRating?: number;
+  reviewCount?: number;
   createdAt?: string;
 }
 

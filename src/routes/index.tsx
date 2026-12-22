@@ -18,6 +18,7 @@ const CartPage = lazy(() => import('@/pages/customer/CartPage'));
 const CheckoutPage = lazy(() => import('@/pages/customer/CheckoutPage'));
 const CustomerDashboardPage = lazy(() => import('@/pages/customer/CustomerDashboardPage'));
 const PaymentCallbackPage = lazy(() => import('@/pages/customer/PaymentCallbackPage'));
+const WishlistPage = lazy(() => import('@/pages/customer/WishlistPage'));
 const ManagerDashboardPage = lazy(() => import('@/pages/manager/ManagerDashboardPage'));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
 const DesignSystemPage = lazy(() => import('@/pages/public/DesignSystemPage'));
@@ -43,6 +44,14 @@ export function AppRoutes() {
               }
             />
             <Route path="/cart" element={<CartPage />} />
+            <Route
+              path="/wishlist"
+              element={
+                <ProtectedRoute>
+                  <WishlistPage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/checkout"
               element={

@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
 import {
   CreditCard,
+  Heart,
   Home,
   LayoutDashboard,
   Layers,
@@ -12,6 +13,7 @@ import {
   PlusSquare,
   ShoppingCart,
   Store,
+  Tag,
   User,
   Users,
 } from 'lucide-react';
@@ -33,6 +35,7 @@ const ROLE_MENUS: Record<UserRole, Array<SidebarNavItem & { path: string }>> = {
     { id: 'users', label: 'Users', icon: <Users className="h-4 w-4" />, path: '/dashboard/admin?tab=users' },
     { id: 'categories', label: 'Categories', icon: <Layers className="h-4 w-4" />, path: '/dashboard/admin?tab=categories' },
     { id: 'products', label: 'Products', icon: <Package className="h-4 w-4" />, path: '/dashboard/admin?tab=products' },
+    { id: 'coupons', label: 'Coupons', icon: <Tag className="h-4 w-4" />, path: '/dashboard/admin?tab=coupons' },
     { id: 'transactions', label: 'Transactions', icon: <CreditCard className="h-4 w-4" />, path: '/dashboard/admin?tab=transactions' },
     { id: 'profile', label: 'Admin Profile', icon: <User className="h-4 w-4" />, path: '/dashboard/admin?tab=profile' },
   ],
@@ -46,6 +49,7 @@ const ROLE_MENUS: Record<UserRole, Array<SidebarNavItem & { path: string }>> = {
   customer: [
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, path: '/dashboard/customer' },
     { id: 'cart', label: 'My Cart', icon: <ShoppingCart className="h-4 w-4" />, path: '/cart' },
+    { id: 'wishlist', label: 'Wishlist', icon: <Heart className="h-4 w-4" />, path: '/wishlist' },
     { id: 'orders', label: 'My Orders', icon: <Package className="h-4 w-4" />, path: '/dashboard/customer?tab=orders' },
     { id: 'profile', label: 'Profile', icon: <User className="h-4 w-4" />, path: '/dashboard/customer?tab=profile' },
   ],

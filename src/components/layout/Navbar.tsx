@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ChevronDown,
+  Heart,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -174,9 +175,14 @@ export function Navbar() {
                       onClick: () => navigate(dashboardPath),
                     },
                     {
+                      label: 'Wishlist',
+                      icon: <Heart className="h-4 w-4" />,
+                      onClick: () => navigate('/wishlist'),
+                    },
+                    {
                       label: 'Profile',
                       icon: <User className="h-4 w-4" />,
-                      onClick: () => navigate(dashboardPath),
+                      onClick: () => navigate(`${dashboardPath}?tab=profile`),
                     },
                     {
                       label: 'Logout',
