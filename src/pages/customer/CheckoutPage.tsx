@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CreditCard, MapPin, ShieldCheck, ShoppingBag, Store, Truck } from 'lucide-react';
+import { CreditCard, MapPin, ShieldCheck, ShoppingBag, Store, Tag, Truck, X } from 'lucide-react';
 import { Badge, Breadcrumbs, Button, Card, EmptyState, Input } from '@/components/ui';
 import { api, getApiErrorMessage } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
@@ -28,6 +28,12 @@ export default function CheckoutPage() {
   const user = useAuthStore((state) => state.user);
   const { items, clearCart } = useCartStore();
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'stripe'>('cod');
+  const [couponInput, setCouponInput] = useState('');
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discountAmount: number;
+  } | null>(null);
   const idempotencyKeyRef = useRef<string>(
     `chk_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
   );
@@ -60,7 +66,28 @@ export default function CheckoutPage() {
 
   const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
   const deliveryCharge = subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
-  const total = subtotal + deliveryCharge;
+  const couponDiscount = appliedCoupon ? Math.min(appliedCoupon.discountAmount, subtotal) : 0;
+  const total = Math.max(0, subtotal - couponDiscount) + deliveryCharge;
+
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    setApplyingCoupon(true);
+    try {
+      const { data } = await api.post<{
+        success: boolean;
+        message: string;
+        data: { code: string; discountAmount: number };
+      }>('/coupons/validate', { code, subtotal });
+      setAppliedCoupon({ code: data.data.code, discountAmount: data.data.discountAmount });
+      notify.success('Coupon applied!', `${data.data.code} saved you $${data.data.discountAmount.toFixed(2)}.`);
+    } catch (error) {
+      setAppliedCoupon(null);
+      notify.error('Invalid coupon', getApiErrorMessage(error));
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
 
   if (items.length === 0) {
     return (
@@ -94,6 +121,7 @@ export default function CheckoutPage() {
         items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
         deliveryAddress: values,
         paymentMethod,
+        ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
       });
 
       if (paymentMethod === 'cod') {
@@ -280,11 +308,62 @@ export default function CheckoutPage() {
               ))}
             </div>
 
-            <div className="mt-5 space-y-2.5 border-t border-border-subtle pt-4 text-sm">
+            {/* Coupon Input */}
+            <div className="mt-5 border-t border-border-subtle pt-4">
+              <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-deep-green">
+                <Tag className="h-3.5 w-3.5 text-forest" />
+                Have a discount coupon?
+              </label>
+              {appliedCoupon ? (
+                <div className="flex items-center justify-between rounded-[var(--radius-md)] border border-forest-200 bg-forest-50 px-3 py-2 text-xs font-semibold text-deep-green">
+                  <span>
+                    {appliedCoupon.code} (−${couponDiscount.toFixed(2)})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAppliedCoupon(null);
+                      setCouponInput('');
+                    }}
+                    aria-label="Remove coupon"
+                    className="rounded p-0.5 text-muted-ink hover:bg-white hover:text-danger cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Enter code (e.g. FRESH15)"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    className="h-10 text-xs"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    isLoading={applyingCoupon}
+                    onClick={handleApplyCoupon}
+                    className="shrink-0 h-10"
+                  >
+                    Apply
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4 space-y-2.5 border-t border-border-subtle pt-4 text-sm">
               <div className="flex justify-between text-muted-ink">
                 <span>Subtotal</span>
                 <span className="font-semibold text-ink">${subtotal.toFixed(2)}</span>
               </div>
+              {couponDiscount > 0 && (
+                <div className="flex justify-between text-forest">
+                  <span>Coupon Discount ({appliedCoupon?.code})</span>
+                  <span className="font-semibold">−${couponDiscount.toFixed(2)}</span>
+                </div>
+              )}
               <div className="flex justify-between text-muted-ink">
                 <span>Delivery Charge</span>
                 <span className="font-semibold text-forest">

@@ -129,6 +129,20 @@ interface TransactionRow {
   createdAt: string;
 }
 
+interface CouponRow {
+  _id: string;
+  code: string;
+  description?: string;
+  discountType: 'percentage' | 'fixed';
+  discountValue: number;
+  minOrderAmount: number;
+  maxDiscountAmount?: number | null;
+  expiresAt: string;
+  usageLimit?: number | null;
+  usedCount: number;
+  isActive: boolean;
+}
+
 export default function AdminDashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = searchParams.get('tab') || 'overview';
@@ -147,6 +161,19 @@ export default function AdminDashboardPage() {
   // Category modal
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [newCat, setNewCat] = useState({ name: '', image: '', description: '' });
+
+  // Coupon modal
+  const [couponModalOpen, setCouponModalOpen] = useState(false);
+  const [newCoupon, setNewCoupon] = useState({
+    code: '',
+    description: '',
+    discountType: 'percentage' as 'percentage' | 'fixed',
+    discountValue: '10',
+    minOrderAmount: '0',
+    maxDiscountAmount: '',
+    expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+    usageLimit: '',
+  });
 
   const overviewQuery = useQuery({
     queryKey: ['admin', 'overview'],
@@ -205,6 +232,13 @@ export default function AdminDashboardPage() {
         params: { status: statusFilter || undefined, page, limit: 10 },
       })).data,
     enabled: tab === 'transactions',
+    retry: 0,
+  });
+
+  const couponsQuery = useQuery({
+    queryKey: ['admin', 'coupons'],
+    queryFn: async () => (await api.get<{ data: CouponRow[] }>('/coupons')).data.data,
+    enabled: tab === 'coupons',
     retry: 0,
   });
 
@@ -282,6 +316,56 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleCreateCoupon = async () => {
+    try {
+      await api.post('/coupons', {
+        code: newCoupon.code.trim().toUpperCase(),
+        description: newCoupon.description.trim(),
+        discountType: newCoupon.discountType,
+        discountValue: Number(newCoupon.discountValue),
+        minOrderAmount: Number(newCoupon.minOrderAmount) || 0,
+        maxDiscountAmount: newCoupon.maxDiscountAmount ? Number(newCoupon.maxDiscountAmount) : null,
+        expiresAt: new Date(`${newCoupon.expiresAt}T23:59:59.999Z`).toISOString(),
+        usageLimit: newCoupon.usageLimit ? Number(newCoupon.usageLimit) : null,
+      });
+      notify.success('Coupon created', `${newCoupon.code.toUpperCase()} is now active.`);
+      setCouponModalOpen(false);
+      setNewCoupon({
+        code: '',
+        description: '',
+        discountType: 'percentage',
+        discountValue: '10',
+        minOrderAmount: '0',
+        maxDiscountAmount: '',
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+        usageLimit: '',
+      });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'coupons'] });
+    } catch (err) {
+      notify.error('Create coupon failed', getApiErrorMessage(err));
+    }
+  };
+
+  const handleToggleCoupon = async (id: string, isActive: boolean) => {
+    try {
+      await api.patch(`/coupons/${id}`, { isActive });
+      notify.success('Coupon updated');
+      queryClient.invalidateQueries({ queryKey: ['admin', 'coupons'] });
+    } catch (err) {
+      notify.error('Update failed', getApiErrorMessage(err));
+    }
+  };
+
+  const handleDeleteCoupon = async (id: string) => {
+    try {
+      await api.delete(`/coupons/${id}`);
+      notify.success('Coupon deleted');
+      queryClient.invalidateQueries({ queryKey: ['admin', 'coupons'] });
+    } catch (err) {
+      notify.error('Delete failed', getApiErrorMessage(err));
+    }
+  };
+
   const ov = overviewQuery.data;
 
   return (
@@ -311,6 +395,11 @@ export default function AdminDashboardPage() {
           {tab === 'categories' && (
             <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCatModalOpen(true)}>
               Add Category
+            </Button>
+          )}
+          {tab === 'coupons' && (
+            <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCouponModalOpen(true)}>
+              Create Coupon
             </Button>
           )}
         </div>
@@ -576,6 +665,75 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
+      {/* COUPONS */}
+      {tab === 'coupons' && (
+        couponsQuery.isLoading ? <TableSkeleton rows={4} cols={7} /> : !couponsQuery.data?.length ? (
+          <EmptyState
+            title="No discount coupons yet"
+            description="Create promo codes that customers can apply during checkout."
+            action={<Button onClick={() => setCouponModalOpen(true)}>Create Coupon</Button>}
+          />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Code</TableHead>
+                <TableHead>Discount</TableHead>
+                <TableHead>Min Order</TableHead>
+                <TableHead>Usage</TableHead>
+                <TableHead>Expires</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {couponsQuery.data.map((cp) => {
+                const expired = new Date(cp.expiresAt).getTime() <= Date.now();
+                return (
+                  <TableRow key={cp._id}>
+                    <TableCell className="font-mono text-xs font-bold text-deep-green">{cp.code}</TableCell>
+                    <TableCell>
+                      {cp.discountType === 'percentage'
+                        ? `${cp.discountValue}%${cp.maxDiscountAmount ? ` (max $${cp.maxDiscountAmount})` : ''}`
+                        : `$${cp.discountValue.toFixed(2)}`}
+                    </TableCell>
+                    <TableCell>${cp.minOrderAmount.toFixed(2)}</TableCell>
+                    <TableCell>{cp.usedCount} / {cp.usageLimit ?? '∞'}</TableCell>
+                    <TableCell className="text-xs text-muted-ink">
+                      {new Date(cp.expiresAt).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={expired ? 'danger' : cp.isActive ? 'success' : 'warning'}>
+                        {expired ? 'Expired' : cp.isActive ? 'Active' : 'Inactive'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleToggleCoupon(cp._id, !cp.isActive)}
+                        >
+                          {cp.isActive ? 'Disable' : 'Enable'}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-danger"
+                          onClick={() => handleDeleteCoupon(cp._id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )
+      )}
+
       {/* TRANSACTIONS */}
       {tab === 'transactions' && (
         <div className="space-y-4">
@@ -626,6 +784,34 @@ export default function AdminDashboardPage() {
           <Input label="Category Name" value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value })} />
           <Input label="Image URL" value={newCat.image} onChange={(e) => setNewCat({ ...newCat, image: e.target.value })} />
           <Input label="Description" value={newCat.description} onChange={(e) => setNewCat({ ...newCat, description: e.target.value })} />
+        </div>
+      </Modal>
+
+      {/* Create Coupon Modal */}
+      <Modal open={couponModalOpen} onClose={() => setCouponModalOpen(false)} title="Create Discount Coupon" footer={<><Button variant="ghost" onClick={() => setCouponModalOpen(false)}>Cancel</Button><Button onClick={handleCreateCoupon}>Create Coupon</Button></>}>
+        <div className="space-y-4">
+          <Input label="Coupon Code" placeholder="e.g. FRESH15" value={newCoupon.code} onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase() })} />
+          <Input label="Description (Optional)" placeholder="15% off fresh groceries" value={newCoupon.description} onChange={(e) => setNewCoupon({ ...newCoupon, description: e.target.value })} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Select
+              label="Discount Type"
+              value={newCoupon.discountType}
+              onChange={(e) => setNewCoupon({ ...newCoupon, discountType: e.target.value as 'percentage' | 'fixed' })}
+              options={[
+                { label: 'Percentage (%)', value: 'percentage' },
+                { label: 'Fixed Amount ($)', value: 'fixed' },
+              ]}
+            />
+            <Input label="Discount Value" type="number" step="0.01" value={newCoupon.discountValue} onChange={(e) => setNewCoupon({ ...newCoupon, discountValue: e.target.value })} />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input label="Min Order Amount ($)" type="number" step="0.01" value={newCoupon.minOrderAmount} onChange={(e) => setNewCoupon({ ...newCoupon, minOrderAmount: e.target.value })} />
+            <Input label="Max Discount Cap ($)" type="number" step="0.01" placeholder="Optional" value={newCoupon.maxDiscountAmount} onChange={(e) => setNewCoupon({ ...newCoupon, maxDiscountAmount: e.target.value })} />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input label="Expiration Date" type="date" value={newCoupon.expiresAt} onChange={(e) => setNewCoupon({ ...newCoupon, expiresAt: e.target.value })} />
+            <Input label="Usage Limit" type="number" placeholder="Unlimited if empty" value={newCoupon.usageLimit} onChange={(e) => setNewCoupon({ ...newCoupon, usageLimit: e.target.value })} />
+          </div>
         </div>
       </Modal>
     </div>
