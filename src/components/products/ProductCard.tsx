@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
-import { Eye, ShoppingCart, Store } from 'lucide-react';
+import { Eye, Heart, ShoppingCart, Star, Store } from 'lucide-react';
 import { Badge, Button, Card, HoverLift } from '@/components/ui';
+import { useWishlist } from '@/hooks/useWishlist';
 import { useCartStore } from '@/stores/cartStore';
 import { notify } from '@/utils/toast';
 import type { Product } from '@/types';
@@ -11,6 +12,8 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem);
+  const { isSaved, toggle } = useWishlist();
+  const saved = isSaved(product._id);
   const quantityInCart = useCartStore(
     (state) => state.items.find((i) => i.productId === product._id)?.quantity || 0,
   );
@@ -64,13 +67,23 @@ export function ProductCard({ product }: ProductCardProps) {
               </Badge>
             )}
           </div>
-          <div className="absolute right-3 top-3">
+          <div className="absolute right-3 top-3 flex items-center gap-1.5">
             <Badge
               variant={!inStock ? 'danger' : lowStock ? 'warning' : 'success'}
               className="shadow-sm"
             >
               {!inStock ? 'Out of Stock' : lowStock ? `Only ${product.stock} left` : 'In Stock'}
             </Badge>
+            <button
+              type="button"
+              onClick={() => toggle(product._id)}
+              aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
+              className={`flex h-7 w-7 items-center justify-center rounded-full bg-white/95 shadow-sm transition-transform hover:scale-110 cursor-pointer ${
+                saved ? 'text-red-500' : 'text-muted-ink hover:text-red-500'
+              }`}
+            >
+              <Heart className={`h-3.5 w-3.5 ${saved ? 'fill-current' : ''}`} />
+            </button>
           </div>
         </div>
 
@@ -91,6 +104,14 @@ export function ProductCard({ product }: ProductCardProps) {
             <Store className="h-3.5 w-3.5 shrink-0 text-forest/80" />
             <span className="truncate">{product.storeName}</span>
           </p>
+
+          {(product.reviewCount ?? 0) > 0 && (
+            <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-amber-600">
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+              <span>{(product.averageRating ?? 0).toFixed(1)}</span>
+              <span className="font-normal text-muted-ink">({product.reviewCount})</span>
+            </p>
+          )}
 
           {/* Price */}
           <div className="mt-4 flex items-baseline gap-2">

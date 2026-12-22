@@ -2,16 +2,20 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  Heart,
   MapPin,
   Minus,
   Plus,
   RefreshCw,
   ShieldCheck,
   ShoppingCart,
+  Star,
   Store,
   Truck,
 } from 'lucide-react';
 import { ProductCard } from '@/components/products/ProductCard';
+import { ProductReviewsSection } from '@/components/products/ProductReviewsSection';
+import { useWishlist } from '@/hooks/useWishlist';
 import {
   Badge,
   Breadcrumbs,
@@ -35,6 +39,8 @@ export default function ProductDetailsPage() {
   );
 
   const addItem = useCartStore((state) => state.addItem);
+  const { isSaved, toggle } = useWishlist();
+  const saved = product ? isSaved(product._id) : false;
   const quantityInCart = useCartStore(
     (state) => state.items.find((i) => i.productId === id)?.quantity || 0,
   );
@@ -217,6 +223,16 @@ export default function ProductDetailsPage() {
 
           <p className="mt-2 text-sm font-medium text-muted-ink">Unit: {product.unit}</p>
 
+          {(product.reviewCount ?? 0) > 0 && (
+            <div className="mt-2.5 flex items-center gap-1.5 text-sm font-semibold text-amber-600">
+              <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+              <span>{(product.averageRating ?? 0).toFixed(1)}</span>
+              <span className="text-xs font-normal text-muted-ink">
+                ({product.reviewCount} verified review{product.reviewCount === 1 ? '' : 's'})
+              </span>
+            </div>
+          )}
+
           {/* Pricing */}
           <div className="mt-6 flex items-baseline gap-3">
             <span className="font-[var(--font-display)] text-4xl font-extrabold text-deep-green">
@@ -295,6 +311,17 @@ export default function ProductDetailsPage() {
                   ? 'Max Stock in Cart'
                   : `Add to Cart — $${(effectivePrice * quantity).toFixed(2)}`}
             </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              aria-label={saved ? 'Remove from wishlist' : 'Add to wishlist'}
+              onClick={() => toggle(product._id)}
+              className={saved ? 'border-red-200 bg-red-50 text-red-600 hover:bg-red-100' : ''}
+            >
+              <Heart className={`h-4.5 w-4.5 ${saved ? 'fill-current' : ''}`} />
+            </Button>
           </div>
 
           {quantityInCart > 0 && (
@@ -316,6 +343,9 @@ export default function ProductDetailsPage() {
           </div>
         </div>
       </div>
+
+      {/* Verified Purchase Reviews & Ratings */}
+      <ProductReviewsSection productId={product._id} />
 
       {/* Related Products */}
       <section className="mt-16 border-t border-border-subtle pt-12">
