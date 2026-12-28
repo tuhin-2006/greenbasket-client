@@ -256,27 +256,29 @@
   animation: gb-pulse-glow 2.8s ease-in-out infinite;
 }
 
-/* Subtle diagonal sheen for primary CTA buttons */
-.gb-btn-sheen {
-  position: relative;
-  overflow: hidden;
-}
+@layer components {
+  /* Subtle diagonal sheen for primary CTA buttons — kept in @layer components so utility positioning (fixed/absolute) always wins */
+  .gb-btn-sheen {
+    position: relative;
+    overflow: hidden;
+  }
 
-.gb-btn-sheen::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    110deg,
-    transparent 20%,
-    rgba(255, 255, 255, 0.24) 45%,
-    transparent 70%
-  );
-  transform: translateX(-120%);
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-}
+  .gb-btn-sheen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.24) 45%,
+      transparent 70%
+    );
+    transform: translateX(-120%);
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
 
-.gb-btn-sheen:hover::after {
-  transform: translateX(120%);
+  .gb-btn-sheen:hover::after {
+    transform: translateX(120%);
+  }
 }

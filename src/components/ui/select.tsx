@@ -33,7 +33,12 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             ref={ref}
             id={selectId}
             aria-invalid={Boolean(error)}
-            style={{ appearance: 'none', WebkitAppearance: 'none', MozAppearance: 'none' }}
+            style={{
+              appearance: 'none',
+              WebkitAppearance: 'none',
+              MozAppearance: 'none',
+              backgroundImage: 'none',
+            }}
             className={cn(
               'h-11 w-full appearance-none rounded-[var(--radius-md)] border bg-white pl-3.5 pr-10 text-sm text-ink transition-all duration-150 cursor-pointer',
               'border-border-strong hover:border-forest/50 focus:border-forest focus:outline-none focus:ring-3 focus:ring-forest/15',
