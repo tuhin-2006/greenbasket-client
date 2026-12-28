@@ -14,12 +14,7 @@ const sizeMap = {
   lg: { box: 'h-12 w-12 rounded-2xl', svg: 'h-7 w-7', text: 'text-2xl' },
 };
 
-export function Logo({
-  variant = 'dark',
-  size = 'md',
-  showTagline = false,
-  className,
-}: LogoProps) {
+export function Logo({ variant = 'dark', size = 'md', showTagline = false, className }: LogoProps) {
   const s = sizeMap[size];
   const isLight = variant === 'light';
 
@@ -57,12 +52,7 @@ export function Logo({
             opacity="0.65"
           />
           {/* Basket rim */}
-          <path
-            d="M4.5 12.5H23.5"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
+          <path d="M4.5 12.5H23.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
           {/* Basket body */}
           <path
             d="M6.2 12.5L8.2 22.2C8.45 23.4 9.5 24.2 10.7 24.2H17.3C18.5 24.2 19.55 23.4 19.8 22.2L21.8 12.5"

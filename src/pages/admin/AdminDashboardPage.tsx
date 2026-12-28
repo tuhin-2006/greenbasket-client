@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -148,11 +148,26 @@ export default function AdminDashboardPage() {
   const tab = searchParams.get('tab') || 'overview';
   const queryClient = useQueryClient();
 
-  // Shared filter/pagination state
+  // Tab-scoped filter/pagination state (automatically reset when switching tabs)
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [page, setPage] = useState(1);
+
+  // Confirm delete modal
+  const [pendingDelete, setPendingDelete] = useState<{
+    type: 'store' | 'category' | 'product' | 'coupon';
+    id: string;
+    label: string;
+  } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    setSearch('');
+    setStatusFilter('');
+    setRoleFilter('');
+    setPage(1);
+  }, [tab]);
 
   // Store modal
   const [storeModalOpen, setStoreModalOpen] = useState(false);
@@ -184,19 +199,35 @@ export default function AdminDashboardPage() {
   const managersQuery = useQuery({
     queryKey: ['admin', 'managers', search, statusFilter],
     queryFn: async () =>
-      (await api.get<{ data: ManagerRow[] }>('/admin/managers', {
-        params: { search: search || undefined, status: statusFilter || undefined },
-      })).data.data,
-    enabled: tab === 'managers' || tab === 'stores',
+      (
+        await api.get<{ data: ManagerRow[] }>('/admin/managers', {
+          params: { search: search || undefined, status: statusFilter || undefined },
+        })
+      ).data.data,
+    enabled: tab === 'managers',
+    retry: 0,
+  });
+
+  // Unfiltered manager list for the Create Store modal dropdown
+  const allManagersQuery = useQuery({
+    queryKey: ['admin', 'managers', 'all-for-store'],
+    queryFn: async () => (await api.get<{ data: ManagerRow[] }>('/admin/managers')).data.data,
+    enabled: tab === 'stores' || storeModalOpen,
     retry: 0,
   });
 
   const usersQuery = useQuery({
     queryKey: ['admin', 'users', search, roleFilter, statusFilter],
     queryFn: async () =>
-      (await api.get<{ data: UserRow[] }>('/admin/users', {
-        params: { search: search || undefined, role: roleFilter || undefined, status: statusFilter || undefined },
-      })).data.data,
+      (
+        await api.get<{ data: UserRow[] }>('/admin/users', {
+          params: {
+            search: search || undefined,
+            role: roleFilter || undefined,
+            status: statusFilter || undefined,
+          },
+        })
+      ).data.data,
     enabled: tab === 'users',
     retry: 0,
   });
@@ -210,7 +241,7 @@ export default function AdminDashboardPage() {
 
   const categoriesQuery = useQuery({
     queryKey: ['admin', 'categories'],
-    queryFn: async () => (await api.get<{ data: CategoryRow[] }>('/categories')).data.data,
+    queryFn: async () => (await api.get<{ data: CategoryRow[] }>('/categories/all')).data.data,
     enabled: tab === 'categories',
     retry: 0,
   });
@@ -218,9 +249,14 @@ export default function AdminDashboardPage() {
   const productsQuery = useQuery({
     queryKey: ['admin', 'products', search, page],
     queryFn: async () =>
-      (await api.get<{ data: ProductRow[]; pagination: { page: number; totalPages: number } }>('/admin/products', {
-        params: { search: search || undefined, page, limit: 10 },
-      })).data,
+      (
+        await api.get<{ data: ProductRow[]; pagination: { page: number; totalPages: number } }>(
+          '/admin/products',
+          {
+            params: { search: search || undefined, page, limit: 10 },
+          },
+        )
+      ).data,
     enabled: tab === 'products',
     retry: 0,
   });
@@ -228,9 +264,14 @@ export default function AdminDashboardPage() {
   const txnQuery = useQuery({
     queryKey: ['admin', 'transactions', statusFilter, page],
     queryFn: async () =>
-      (await api.get<{ data: TransactionRow[]; pagination: { page: number; totalPages: number } }>('/admin/transactions', {
-        params: { status: statusFilter || undefined, page, limit: 10 },
-      })).data,
+      (
+        await api.get<{ data: TransactionRow[]; pagination: { page: number; totalPages: number } }>(
+          '/admin/transactions',
+          {
+            params: { status: statusFilter || undefined, page, limit: 10 },
+          },
+        )
+      ).data,
     enabled: tab === 'transactions',
     retry: 0,
   });
@@ -274,15 +315,49 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleDeleteStore = async (id: string) => {
+  const handleToggleCategory = async (id: string, isActive: boolean) => {
     try {
-      await api.delete(`/admin/stores/${id}`);
-      notify.success('Store removed');
-      queryClient.invalidateQueries({ queryKey: ['admin'] });
+      await api.patch(`/categories/${id}`, { isActive });
+      notify.success('Category updated');
+      queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
     } catch (err) {
-      notify.error('Delete failed', getApiErrorMessage(err));
+      notify.error('Update failed', getApiErrorMessage(err));
     }
   };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    try {
+      if (pendingDelete.type === 'store') {
+        await api.delete(`/admin/stores/${pendingDelete.id}`);
+        notify.success('Store removed');
+        queryClient.invalidateQueries({ queryKey: ['admin'] });
+      } else if (pendingDelete.type === 'category') {
+        await api.delete(`/categories/${pendingDelete.id}`);
+        notify.success('Category deleted');
+        queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
+        queryClient.invalidateQueries({ queryKey: ['categories'] });
+      } else if (pendingDelete.type === 'product') {
+        await api.delete(`/products/${pendingDelete.id}`);
+        notify.success('Product removed');
+        queryClient.invalidateQueries({ queryKey: ['admin'] });
+      } else if (pendingDelete.type === 'coupon') {
+        await api.delete(`/coupons/${pendingDelete.id}`);
+        notify.success('Coupon deleted');
+        queryClient.invalidateQueries({ queryKey: ['admin', 'coupons'] });
+      }
+      setPendingDelete(null);
+    } catch (err) {
+      notify.error('Delete failed', getApiErrorMessage(err));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const handleDeleteStore = (id: string, name: string) =>
+    setPendingDelete({ type: 'store', id, label: `store "${name}"` });
 
   const handleCreateCategory = async () => {
     try {
@@ -291,30 +366,17 @@ export default function AdminDashboardPage() {
       setCatModalOpen(false);
       setNewCat({ name: '', image: '', description: '' });
       queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
     } catch (err) {
       notify.error('Failed', getApiErrorMessage(err));
     }
   };
 
-  const handleDeleteCategory = async (id: string) => {
-    try {
-      await api.delete(`/categories/${id}`);
-      notify.success('Category deleted');
-      queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] });
-    } catch (err) {
-      notify.error('Failed', getApiErrorMessage(err));
-    }
-  };
+  const handleDeleteCategory = (id: string, name: string) =>
+    setPendingDelete({ type: 'category', id, label: `category "${name}"` });
 
-  const handleDeleteProduct = async (id: string) => {
-    try {
-      await api.delete(`/products/${id}`);
-      notify.success('Product removed');
-      queryClient.invalidateQueries({ queryKey: ['admin'] });
-    } catch (err) {
-      notify.error('Failed', getApiErrorMessage(err));
-    }
-  };
+  const handleDeleteProduct = (id: string, name: string) =>
+    setPendingDelete({ type: 'product', id, label: `product "${name}"` });
 
   const handleCreateCoupon = async () => {
     try {
@@ -356,15 +418,8 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleDeleteCoupon = async (id: string) => {
-    try {
-      await api.delete(`/coupons/${id}`);
-      notify.success('Coupon deleted');
-      queryClient.invalidateQueries({ queryKey: ['admin', 'coupons'] });
-    } catch (err) {
-      notify.error('Delete failed', getApiErrorMessage(err));
-    }
-  };
+  const handleDeleteCoupon = (id: string, code: string) =>
+    setPendingDelete({ type: 'coupon', id, label: `coupon "${code}"` });
 
   const ov = overviewQuery.data;
 
@@ -388,17 +443,29 @@ export default function AdminDashboardPage() {
             </p>
           </div>
           {tab === 'stores' && (
-            <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setStoreModalOpen(true)}>
+            <Button
+              size="sm"
+              leftIcon={<Plus className="h-4 w-4" />}
+              onClick={() => setStoreModalOpen(true)}
+            >
               Create Store
             </Button>
           )}
           {tab === 'categories' && (
-            <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCatModalOpen(true)}>
+            <Button
+              size="sm"
+              leftIcon={<Plus className="h-4 w-4" />}
+              onClick={() => setCatModalOpen(true)}
+            >
               Add Category
             </Button>
           )}
           {tab === 'coupons' && (
-            <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCouponModalOpen(true)}>
+            <Button
+              size="sm"
+              leftIcon={<Plus className="h-4 w-4" />}
+              onClick={() => setCouponModalOpen(true)}
+            >
               Create Coupon
             </Button>
           )}
@@ -410,41 +477,95 @@ export default function AdminDashboardPage() {
         <>
           {overviewQuery.isLoading ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {Array.from({ length: 8 }).map((_, i) => <StatCardSkeleton key={i} />)}
+              {Array.from({ length: 8 }).map((_, i) => (
+                <StatCardSkeleton key={i} />
+              ))}
             </div>
           ) : overviewQuery.isError ? (
             <EmptyState
               icon={<RefreshCw className="h-6 w-6" />}
               title="Unable to load platform metrics"
               description={getApiErrorMessage(overviewQuery.error)}
-              action={<Button variant="outline" size="sm" onClick={() => overviewQuery.refetch()}>Retry</Button>}
+              action={
+                <Button variant="outline" size="sm" onClick={() => overviewQuery.refetch()}>
+                  Retry
+                </Button>
+              }
             />
           ) : (
             <>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {[
-                  { label: 'Total Customers', value: ov?.totalCustomers ?? 0, icon: <Users className="h-4.5 w-4.5" />, cls: 'bg-forest-50 text-forest' },
-                  { label: 'Store Managers', value: ov?.totalStoreManagers ?? 0, icon: <UserCheck className="h-4.5 w-4.5" />, cls: 'bg-forest-100 text-deep-green' },
-                  { label: 'Total Stores', value: ov?.totalStores ?? 0, icon: <Store className="h-4.5 w-4.5" />, cls: 'bg-info-soft text-info' },
-                  { label: 'Total Products', value: ov?.totalProducts ?? 0, icon: <Package className="h-4.5 w-4.5" />, cls: 'bg-forest-50 text-forest' },
-                  { label: 'Total Orders', value: ov?.totalOrders ?? 0, icon: <Package className="h-4.5 w-4.5" />, cls: 'bg-forest-50 text-forest' },
-                  { label: 'Pending Orders', value: ov?.pendingOrders ?? 0, icon: <Clock className="h-4.5 w-4.5" />, cls: 'bg-warning-soft text-warning' },
-                  { label: 'Delivered Orders', value: ov?.deliveredOrders ?? 0, icon: <CheckCircle2 className="h-4.5 w-4.5" />, cls: 'bg-forest-100 text-deep-green' },
-                  { label: 'Total Revenue', value: `$${(ov?.totalRevenue ?? 0).toFixed(2)}`, icon: <DollarSign className="h-4.5 w-4.5" />, cls: 'bg-lime-soft text-deep-green' },
+                  {
+                    label: 'Total Customers',
+                    value: ov?.totalCustomers ?? 0,
+                    icon: <Users className="h-4.5 w-4.5" />,
+                    cls: 'bg-forest-50 text-forest',
+                  },
+                  {
+                    label: 'Store Managers',
+                    value: ov?.totalStoreManagers ?? 0,
+                    icon: <UserCheck className="h-4.5 w-4.5" />,
+                    cls: 'bg-forest-100 text-deep-green',
+                  },
+                  {
+                    label: 'Total Stores',
+                    value: ov?.totalStores ?? 0,
+                    icon: <Store className="h-4.5 w-4.5" />,
+                    cls: 'bg-info-soft text-info',
+                  },
+                  {
+                    label: 'Total Products',
+                    value: ov?.totalProducts ?? 0,
+                    icon: <Package className="h-4.5 w-4.5" />,
+                    cls: 'bg-forest-50 text-forest',
+                  },
+                  {
+                    label: 'Total Orders',
+                    value: ov?.totalOrders ?? 0,
+                    icon: <Package className="h-4.5 w-4.5" />,
+                    cls: 'bg-forest-50 text-forest',
+                  },
+                  {
+                    label: 'Pending Orders',
+                    value: ov?.pendingOrders ?? 0,
+                    icon: <Clock className="h-4.5 w-4.5" />,
+                    cls: 'bg-warning-soft text-warning',
+                  },
+                  {
+                    label: 'Delivered Orders',
+                    value: ov?.deliveredOrders ?? 0,
+                    icon: <CheckCircle2 className="h-4.5 w-4.5" />,
+                    cls: 'bg-forest-100 text-deep-green',
+                  },
+                  {
+                    label: 'Total Revenue',
+                    value: `$${(ov?.totalRevenue ?? 0).toFixed(2)}`,
+                    icon: <DollarSign className="h-4.5 w-4.5" />,
+                    cls: 'bg-lime-soft text-deep-green',
+                  },
                 ].map((s) => (
                   <Card key={s.label} className="p-5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-muted-ink">{s.label}</span>
-                      <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${s.cls}`}>{s.icon}</span>
+                      <span
+                        className={`flex h-8 w-8 items-center justify-center rounded-xl ${s.cls}`}
+                      >
+                        {s.icon}
+                      </span>
                     </div>
-                    <p className="mt-3 font-[var(--font-display)] text-2xl font-extrabold text-ink">{s.value}</p>
+                    <p className="mt-3 font-[var(--font-display)] text-2xl font-extrabold text-ink">
+                      {s.value}
+                    </p>
                   </Card>
                 ))}
               </div>
 
               <div className="grid gap-5 lg:grid-cols-2">
                 <Card className="p-5">
-                  <h2 className="font-[var(--font-display)] text-base font-bold text-ink">Revenue Overview</h2>
+                  <h2 className="font-[var(--font-display)] text-base font-bold text-ink">
+                    Revenue Overview
+                  </h2>
                   <div className="mt-4 h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart data={ov?.monthlyRevenue || []}>
@@ -452,18 +573,32 @@ export default function AdminDashboardPage() {
                         <XAxis dataKey="_id" fontSize={12} />
                         <YAxis fontSize={12} />
                         <Tooltip />
-                        <Area type="monotone" dataKey="revenue" stroke="#176b45" fill="#b8e986" fillOpacity={0.5} />
+                        <Area
+                          type="monotone"
+                          dataKey="revenue"
+                          stroke="#176b45"
+                          fill="#b8e986"
+                          fillOpacity={0.5}
+                        />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
                 </Card>
 
                 <Card className="p-5">
-                  <h2 className="font-[var(--font-display)] text-base font-bold text-ink">Category Distribution</h2>
+                  <h2 className="font-[var(--font-display)] text-base font-bold text-ink">
+                    Category Distribution
+                  </h2>
                   <div className="mt-4 h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
-                        <Pie data={ov?.categoryDistribution || []} dataKey="value" nameKey="name" innerRadius={50} outerRadius={85}>
+                        <Pie
+                          data={ov?.categoryDistribution || []}
+                          dataKey="value"
+                          nameKey="name"
+                          innerRadius={50}
+                          outerRadius={85}
+                        >
                           {(ov?.categoryDistribution || []).map((_, idx) => (
                             <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
                           ))}
@@ -477,7 +612,9 @@ export default function AdminDashboardPage() {
 
               <div className="grid gap-5 lg:grid-cols-12">
                 <Card className="p-5 lg:col-span-5">
-                  <h2 className="font-[var(--font-display)] text-base font-bold text-ink">Order Statistics</h2>
+                  <h2 className="font-[var(--font-display)] text-base font-bold text-ink">
+                    Order Statistics
+                  </h2>
                   <div className="mt-4 h-56">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={ov?.orderStatusBreakdown || []}>
@@ -492,9 +629,14 @@ export default function AdminDashboardPage() {
                 </Card>
 
                 <div className="lg:col-span-7">
-                  <h2 className="mb-3 font-[var(--font-display)] text-base font-bold text-ink">Recent Sales</h2>
+                  <h2 className="mb-3 font-[var(--font-display)] text-base font-bold text-ink">
+                    Recent Sales
+                  </h2>
                   {!ov?.recentOrders?.length ? (
-                    <EmptyState title="No recent orders" description="Recent marketplace orders will appear here." />
+                    <EmptyState
+                      title="No recent orders"
+                      description="Recent marketplace orders will appear here."
+                    />
                   ) : (
                     <Table>
                       <TableHeader>
@@ -508,10 +650,18 @@ export default function AdminDashboardPage() {
                       <TableBody>
                         {ov.recentOrders.map((o) => (
                           <TableRow key={o._id}>
-                            <TableCell className="font-mono text-xs font-semibold text-deep-green">{o.orderNumber}</TableCell>
+                            <TableCell className="font-mono text-xs font-semibold text-deep-green">
+                              {o.orderNumber}
+                            </TableCell>
                             <TableCell>{o.customerName}</TableCell>
-                            <TableCell className="font-semibold">${o.totalAmount.toFixed(2)}</TableCell>
-                            <TableCell><Badge variant={o.orderStatus === 'delivered' ? 'success' : 'soft'}>{o.orderStatus}</Badge></TableCell>
+                            <TableCell className="font-semibold">
+                              ${o.totalAmount.toFixed(2)}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={o.orderStatus === 'delivered' ? 'success' : 'soft'}>
+                                {o.orderStatus}
+                              </Badge>
+                            </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -528,28 +678,86 @@ export default function AdminDashboardPage() {
       {tab === 'managers' && (
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Input placeholder="Search managers..." value={search} onChange={(e) => setSearch(e.target.value)} leftIcon={<Search className="h-4 w-4" />} />
+            <Input
+              placeholder="Search managers..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              leftIcon={<Search className="h-4 w-4" />}
+            />
             <div className="sm:w-48">
-              <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} options={[{ label: 'All Statuses', value: '' }, { label: 'Pending', value: 'pending' }, { label: 'Active', value: 'active' }, { label: 'Suspended', value: 'suspended' }]} />
+              <Select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                options={[
+                  { label: 'All Statuses', value: '' },
+                  { label: 'Pending', value: 'pending' },
+                  { label: 'Active', value: 'active' },
+                  { label: 'Suspended', value: 'suspended' },
+                ]}
+              />
             </div>
           </div>
-          {managersQuery.isLoading ? <TableSkeleton rows={5} cols={5} /> : !managersQuery.data?.length ? (
-            <EmptyState title="No store managers found" description="Registered Store Managers will appear here for approval." />
+          {managersQuery.isLoading ? (
+            <TableSkeleton rows={5} cols={5} />
+          ) : managersQuery.isError ? (
+            <EmptyState
+              icon={<RefreshCw className="h-6 w-6" />}
+              title="Unable to load store managers"
+              description={getApiErrorMessage(managersQuery.error)}
+              action={
+                <Button variant="outline" size="sm" onClick={() => managersQuery.refetch()}>
+                  Retry
+                </Button>
+              }
+            />
+          ) : !managersQuery.data?.length ? (
+            <EmptyState
+              title="No store managers found"
+              description="Registered Store Managers will appear here for approval."
+            />
           ) : (
             <Table>
-              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Store</TableHead><TableHead>Status</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Store</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
               <TableBody>
                 {managersQuery.data.map((m) => (
                   <TableRow key={m._id}>
                     <TableCell className="font-semibold">{m.name}</TableCell>
                     <TableCell>{m.email}</TableCell>
                     <TableCell>{m.storeName || '—'}</TableCell>
-                    <TableCell><Badge variant={m.status === 'active' ? 'success' : m.status === 'pending' ? 'warning' : 'danger'}>{m.status}</Badge></TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          m.status === 'active'
+                            ? 'success'
+                            : m.status === 'pending'
+                              ? 'warning'
+                              : 'danger'
+                        }
+                      >
+                        {m.status}
+                      </Badge>
+                    </TableCell>
                     <TableCell>
                       {m.status === 'active' ? (
-                        <Button variant="outline" size="sm" onClick={() => handleManagerStatus(m._id, 'suspended')}>Deactivate</Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleManagerStatus(m._id, 'suspended')}
+                        >
+                          Deactivate
+                        </Button>
                       ) : (
-                        <Button size="sm" onClick={() => handleManagerStatus(m._id, 'active')}>{m.status === 'pending' ? 'Approve' : 'Activate'}</Button>
+                        <Button size="sm" onClick={() => handleManagerStatus(m._id, 'active')}>
+                          {m.status === 'pending' ? 'Approve' : 'Activate'}
+                        </Button>
                       )}
                     </TableCell>
                   </TableRow>
@@ -561,49 +769,142 @@ export default function AdminDashboardPage() {
       )}
 
       {/* STORES */}
-      {tab === 'stores' && (
-        storesQuery.isLoading ? <TableSkeleton rows={4} cols={5} /> : !storesQuery.data?.length ? (
-          <EmptyState title="No stores yet" description="Create a store and assign a Store Manager." action={<Button onClick={() => setStoreModalOpen(true)}>Create Store</Button>} />
+      {tab === 'stores' &&
+        (storesQuery.isLoading ? (
+          <TableSkeleton rows={4} cols={5} />
+        ) : storesQuery.isError ? (
+          <EmptyState
+            icon={<RefreshCw className="h-6 w-6" />}
+            title="Unable to load stores"
+            description={getApiErrorMessage(storesQuery.error)}
+            action={
+              <Button variant="outline" size="sm" onClick={() => storesQuery.refetch()}>
+                Retry
+              </Button>
+            }
+          />
+        ) : !storesQuery.data?.length ? (
+          <EmptyState
+            title="No stores yet"
+            description="Create a store and assign a Store Manager."
+            action={<Button onClick={() => setStoreModalOpen(true)}>Create Store</Button>}
+          />
         ) : (
           <Table>
-            <TableHeader><TableRow><TableHead>Store Name</TableHead><TableHead>Manager</TableHead><TableHead>Address</TableHead><TableHead>Status</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Store Name</TableHead>
+                <TableHead>Manager</TableHead>
+                <TableHead>Address</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
             <TableBody>
               {storesQuery.data.map((s) => (
                 <TableRow key={s._id}>
                   <TableCell className="font-semibold">{s.name}</TableCell>
                   <TableCell>{s.manager?.name || 'Unassigned'}</TableCell>
                   <TableCell className="text-xs text-muted-ink">{s.address}</TableCell>
-                  <TableCell><Badge variant={s.status === 'active' ? 'success' : 'warning'}>{s.status}</Badge></TableCell>
-                  <TableCell><Button variant="ghost" size="sm" className="text-danger" onClick={() => handleDeleteStore(s._id)}><Trash2 className="h-4 w-4" /></Button></TableCell>
+                  <TableCell>
+                    <Badge variant={s.status === 'active' ? 'success' : 'warning'}>
+                      {s.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-danger"
+                      onClick={() => handleDeleteStore(s._id, s.name)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        )
-      )}
+        ))}
 
       {/* USERS */}
       {tab === 'users' && (
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Input placeholder="Search users..." value={search} onChange={(e) => setSearch(e.target.value)} leftIcon={<Search className="h-4 w-4" />} />
-            <div className="sm:w-44"><Select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} options={[{ label: 'All Roles', value: '' }, { label: 'Customer', value: 'customer' }, { label: 'Manager', value: 'manager' }]} /></div>
-            <div className="sm:w-44"><Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} options={[{ label: 'All Statuses', value: '' }, { label: 'Active', value: 'active' }, { label: 'Suspended', value: 'suspended' }]} /></div>
+            <Input
+              placeholder="Search users..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              leftIcon={<Search className="h-4 w-4" />}
+            />
+            <div className="sm:w-44">
+              <Select
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value)}
+                options={[
+                  { label: 'All Roles', value: '' },
+                  { label: 'Customer', value: 'customer' },
+                  { label: 'Manager', value: 'manager' },
+                ]}
+              />
+            </div>
+            <div className="sm:w-44">
+              <Select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                options={[
+                  { label: 'All Statuses', value: '' },
+                  { label: 'Active', value: 'active' },
+                  { label: 'Suspended', value: 'suspended' },
+                ]}
+              />
+            </div>
           </div>
-          {usersQuery.isLoading ? <TableSkeleton rows={5} cols={5} /> : !usersQuery.data?.length ? (
+          {usersQuery.isLoading ? (
+            <TableSkeleton rows={5} cols={5} />
+          ) : usersQuery.isError ? (
+            <EmptyState
+              icon={<RefreshCw className="h-6 w-6" />}
+              title="Unable to load users"
+              description={getApiErrorMessage(usersQuery.error)}
+              action={
+                <Button variant="outline" size="sm" onClick={() => usersQuery.refetch()}>
+                  Retry
+                </Button>
+              }
+            />
+          ) : !usersQuery.data?.length ? (
             <EmptyState title="No users found" description="Try clearing your filters." />
           ) : (
             <Table>
-              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Role</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Action</TableHead>
+                </TableRow>
+              </TableHeader>
               <TableBody>
                 {usersQuery.data.map((u) => (
                   <TableRow key={u._id}>
                     <TableCell className="font-semibold">{u.name}</TableCell>
                     <TableCell>{u.email}</TableCell>
                     <TableCell className="capitalize">{u.role}</TableCell>
-                    <TableCell><Badge variant={u.status === 'active' ? 'success' : 'danger'}>{u.status}</Badge></TableCell>
                     <TableCell>
-                      <Button variant="outline" size="sm" onClick={() => handleUserStatus(u._id, u.status === 'active' ? 'suspended' : 'active')}>
+                      <Badge variant={u.status === 'active' ? 'success' : 'danger'}>
+                        {u.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          handleUserStatus(u._id, u.status === 'active' ? 'suspended' : 'active')
+                        }
+                      >
                         {u.status === 'active' ? 'Suspend' : 'Activate'}
                       </Button>
                     </TableCell>
@@ -616,36 +917,114 @@ export default function AdminDashboardPage() {
       )}
 
       {/* CATEGORIES */}
-      {tab === 'categories' && (
-        categoriesQuery.isLoading ? <TableSkeleton rows={5} cols={3} /> : !categoriesQuery.data?.length ? (
-          <EmptyState title="No categories yet" description="Add grocery categories to organize the shop." action={<Button onClick={() => setCatModalOpen(true)}>Add Category</Button>} />
+      {tab === 'categories' &&
+        (categoriesQuery.isLoading ? (
+          <TableSkeleton rows={5} cols={3} />
+        ) : categoriesQuery.isError ? (
+          <EmptyState
+            icon={<RefreshCw className="h-6 w-6" />}
+            title="Unable to load categories"
+            description={getApiErrorMessage(categoriesQuery.error)}
+            action={
+              <Button variant="outline" size="sm" onClick={() => categoriesQuery.refetch()}>
+                Retry
+              </Button>
+            }
+          />
+        ) : !categoriesQuery.data?.length ? (
+          <EmptyState
+            title="No categories yet"
+            description="Add grocery categories to organize the shop."
+            action={<Button onClick={() => setCatModalOpen(true)}>Add Category</Button>}
+          />
         ) : (
           <Table>
-            <TableHeader><TableRow><TableHead>Category</TableHead><TableHead>Slug</TableHead><TableHead>Status</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Category</TableHead>
+                <TableHead>Slug</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Action</TableHead>
+              </TableRow>
+            </TableHeader>
             <TableBody>
               {categoriesQuery.data.map((c) => (
                 <TableRow key={c._id}>
                   <TableCell className="font-semibold">{c.name}</TableCell>
                   <TableCell className="font-mono text-xs">{c.slug}</TableCell>
-                  <TableCell><Badge variant={c.isActive ? 'success' : 'warning'}>{c.isActive ? 'Active' : 'Inactive'}</Badge></TableCell>
-                  <TableCell><Button variant="ghost" size="sm" className="text-danger" onClick={() => handleDeleteCategory(c._id)}><Trash2 className="h-4 w-4" /></Button></TableCell>
+                  <TableCell>
+                    <Badge variant={c.isActive ? 'success' : 'warning'}>
+                      {c.isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleToggleCategory(c._id, !c.isActive)}
+                      >
+                        {c.isActive ? 'Disable' : 'Enable'}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-danger"
+                        onClick={() => handleDeleteCategory(c._id, c.name)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        )
-      )}
+        ))}
 
       {/* PRODUCTS */}
       {tab === 'products' && (
         <div className="space-y-4">
-          <Input placeholder="Search all products..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} leftIcon={<Search className="h-4 w-4" />} />
-          {productsQuery.isLoading ? <TableSkeleton rows={5} cols={5} /> : !productsQuery.data?.data?.length ? (
-            <EmptyState title="No products found" description="Products across all stores appear here." />
+          <Input
+            placeholder="Search all products..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            leftIcon={<Search className="h-4 w-4" />}
+          />
+          {productsQuery.isLoading ? (
+            <TableSkeleton rows={5} cols={5} />
+          ) : productsQuery.isError ? (
+            <EmptyState
+              icon={<RefreshCw className="h-6 w-6" />}
+              title="Unable to load products"
+              description={getApiErrorMessage(productsQuery.error)}
+              action={
+                <Button variant="outline" size="sm" onClick={() => productsQuery.refetch()}>
+                  Retry
+                </Button>
+              }
+            />
+          ) : !productsQuery.data?.data?.length ? (
+            <EmptyState
+              title="No products found"
+              description="Products across all stores appear here."
+            />
           ) : (
             <>
               <Table>
-                <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Category</TableHead><TableHead>Store</TableHead><TableHead>Price</TableHead><TableHead>Stock</TableHead><TableHead>Action</TableHead></TableRow></TableHeader>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Store</TableHead>
+                    <TableHead>Price</TableHead>
+                    <TableHead>Stock</TableHead>
+                    <TableHead>Action</TableHead>
+                  </TableRow>
+                </TableHeader>
                 <TableBody>
                   {productsQuery.data.data.map((p) => (
                     <TableRow key={p._id}>
@@ -653,21 +1032,49 @@ export default function AdminDashboardPage() {
                       <TableCell>{p.categoryName}</TableCell>
                       <TableCell>{p.storeName}</TableCell>
                       <TableCell>${p.price.toFixed(2)}</TableCell>
-                      <TableCell><Badge variant={p.stock > 0 ? 'success' : 'danger'}>{p.stock}</Badge></TableCell>
-                      <TableCell><Button variant="ghost" size="sm" className="text-danger" onClick={() => handleDeleteProduct(p._id)}><Trash2 className="h-4 w-4" /></Button></TableCell>
+                      <TableCell>
+                        <Badge variant={p.stock > 0 ? 'success' : 'danger'}>{p.stock}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-danger"
+                          onClick={() => handleDeleteProduct(p._id, p.name)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-              <Pagination currentPage={productsQuery.data.pagination.page} totalPages={productsQuery.data.pagination.totalPages} onPageChange={setPage} />
+              <Pagination
+                currentPage={productsQuery.data.pagination.page}
+                totalPages={productsQuery.data.pagination.totalPages}
+                onPageChange={setPage}
+              />
             </>
           )}
         </div>
       )}
 
       {/* COUPONS */}
-      {tab === 'coupons' && (
-        couponsQuery.isLoading ? <TableSkeleton rows={4} cols={7} /> : !couponsQuery.data?.length ? (
+      {tab === 'coupons' &&
+        (couponsQuery.isLoading ? (
+          <TableSkeleton rows={4} cols={7} />
+        ) : couponsQuery.isError ? (
+          <EmptyState
+            icon={<RefreshCw className="h-6 w-6" />}
+            title="Unable to load coupons"
+            description={getApiErrorMessage(couponsQuery.error)}
+            action={
+              <Button variant="outline" size="sm" onClick={() => couponsQuery.refetch()}>
+                Retry
+              </Button>
+            }
+          />
+        ) : !couponsQuery.data?.length ? (
           <EmptyState
             title="No discount coupons yet"
             description="Create promo codes that customers can apply during checkout."
@@ -691,14 +1098,18 @@ export default function AdminDashboardPage() {
                 const expired = new Date(cp.expiresAt).getTime() <= Date.now();
                 return (
                   <TableRow key={cp._id}>
-                    <TableCell className="font-mono text-xs font-bold text-deep-green">{cp.code}</TableCell>
+                    <TableCell className="font-mono text-xs font-bold text-deep-green">
+                      {cp.code}
+                    </TableCell>
                     <TableCell>
                       {cp.discountType === 'percentage'
                         ? `${cp.discountValue}%${cp.maxDiscountAmount ? ` (max $${cp.maxDiscountAmount})` : ''}`
                         : `$${cp.discountValue.toFixed(2)}`}
                     </TableCell>
                     <TableCell>${cp.minOrderAmount.toFixed(2)}</TableCell>
-                    <TableCell>{cp.usedCount} / {cp.usageLimit ?? '∞'}</TableCell>
+                    <TableCell>
+                      {cp.usedCount} / {cp.usageLimit ?? '∞'}
+                    </TableCell>
                     <TableCell className="text-xs text-muted-ink">
                       {new Date(cp.expiresAt).toLocaleDateString()}
                     </TableCell>
@@ -720,7 +1131,7 @@ export default function AdminDashboardPage() {
                           variant="ghost"
                           size="sm"
                           className="text-danger"
-                          onClick={() => handleDeleteCoupon(cp._id)}
+                          onClick={() => handleDeleteCoupon(cp._id, cp.code)}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -731,35 +1142,92 @@ export default function AdminDashboardPage() {
               })}
             </TableBody>
           </Table>
-        )
-      )}
+        ))}
 
       {/* TRANSACTIONS */}
       {tab === 'transactions' && (
         <div className="space-y-4">
           <div className="sm:w-56">
-            <Select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} options={[{ label: 'All Payment Statuses', value: '' }, { label: 'Paid', value: 'paid' }, { label: 'Pending', value: 'pending' }, { label: 'Failed', value: 'failed' }, { label: 'Cancelled', value: 'cancelled' }]} />
+            <Select
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+              options={[
+                { label: 'All Payment Statuses', value: '' },
+                { label: 'Paid', value: 'paid' },
+                { label: 'Pending', value: 'pending' },
+                { label: 'Failed', value: 'failed' },
+                { label: 'Cancelled', value: 'cancelled' },
+              ]}
+            />
           </div>
-          {txnQuery.isLoading ? <TableSkeleton rows={5} cols={6} /> : !txnQuery.data?.data?.length ? (
-            <EmptyState title="No payment transactions available" description="Verified Stripe and COD transactions will appear here." />
+          {txnQuery.isLoading ? (
+            <TableSkeleton rows={5} cols={6} />
+          ) : txnQuery.isError ? (
+            <EmptyState
+              icon={<RefreshCw className="h-6 w-6" />}
+              title="Unable to load transactions"
+              description={getApiErrorMessage(txnQuery.error)}
+              action={
+                <Button variant="outline" size="sm" onClick={() => txnQuery.refetch()}>
+                  Retry
+                </Button>
+              }
+            />
+          ) : !txnQuery.data?.data?.length ? (
+            <EmptyState
+              title="No payment transactions available"
+              description="Verified Stripe and COD transactions will appear here."
+            />
           ) : (
             <>
               <Table>
-                <TableHeader><TableRow><TableHead>Transaction ID</TableHead><TableHead>Order #</TableHead><TableHead>Customer</TableHead><TableHead>Amount</TableHead><TableHead>Status</TableHead><TableHead>Date</TableHead></TableRow></TableHeader>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Transaction ID</TableHead>
+                    <TableHead>Order #</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Date</TableHead>
+                  </TableRow>
+                </TableHeader>
                 <TableBody>
                   {txnQuery.data.data.map((t) => (
                     <TableRow key={t._id}>
                       <TableCell className="font-mono text-xs">{t.transactionId}</TableCell>
-                      <TableCell className="font-mono text-xs font-semibold text-deep-green">{t.orderNumber}</TableCell>
+                      <TableCell className="font-mono text-xs font-semibold text-deep-green">
+                        {t.orderNumber}
+                      </TableCell>
                       <TableCell>{t.customerName}</TableCell>
                       <TableCell className="font-semibold">${t.amount.toFixed(2)}</TableCell>
-                      <TableCell><Badge variant={t.status === 'paid' ? 'success' : t.status === 'pending' ? 'warning' : 'danger'}>{t.status}</Badge></TableCell>
-                      <TableCell className="text-xs text-muted-ink">{new Date(t.createdAt).toLocaleDateString()}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            t.status === 'paid'
+                              ? 'success'
+                              : t.status === 'pending'
+                                ? 'warning'
+                                : 'danger'
+                          }
+                        >
+                          {t.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-ink">
+                        {new Date(t.createdAt).toLocaleDateString()}
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-              <Pagination currentPage={txnQuery.data.pagination.page} totalPages={txnQuery.data.pagination.totalPages} onPageChange={setPage} />
+              <Pagination
+                currentPage={txnQuery.data.pagination.page}
+                totalPages={txnQuery.data.pagination.totalPages}
+                onPageChange={setPage}
+              />
             </>
           )}
         </div>
@@ -769,50 +1237,190 @@ export default function AdminDashboardPage() {
       {tab === 'profile' && <ProfileManager />}
 
       {/* Create Store Modal */}
-      <Modal open={storeModalOpen} onClose={() => setStoreModalOpen(false)} title="Create Store" footer={<><Button variant="ghost" onClick={() => setStoreModalOpen(false)}>Cancel</Button><Button onClick={handleCreateStore}>Create Store</Button></>}>
+      <Modal
+        open={storeModalOpen}
+        onClose={() => setStoreModalOpen(false)}
+        title="Create Store"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setStoreModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleCreateStore}>Create Store</Button>
+          </>
+        }
+      >
         <div className="space-y-4">
-          <Input label="Store Name" value={newStore.name} onChange={(e) => setNewStore({ ...newStore, name: e.target.value })} />
-          <Select label="Assign Manager" value={newStore.managerId} onChange={(e) => setNewStore({ ...newStore, managerId: e.target.value })} placeholder="Select manager..." options={(managersQuery.data || []).map((m) => ({ label: `${m.name} (${m.email})`, value: m._id }))} />
-          <Input label="Address" value={newStore.address} onChange={(e) => setNewStore({ ...newStore, address: e.target.value })} />
-          <Input label="Contact" value={newStore.contact} onChange={(e) => setNewStore({ ...newStore, contact: e.target.value })} />
+          <Input
+            label="Store Name"
+            value={newStore.name}
+            onChange={(e) => setNewStore({ ...newStore, name: e.target.value })}
+          />
+          <Select
+            label="Assign Manager"
+            value={newStore.managerId}
+            onChange={(e) => setNewStore({ ...newStore, managerId: e.target.value })}
+            placeholder="Select manager..."
+            options={(allManagersQuery.data || []).map((m) => ({
+              label: `${m.name} (${m.email})`,
+              value: m._id,
+            }))}
+          />
+          <Input
+            label="Address"
+            value={newStore.address}
+            onChange={(e) => setNewStore({ ...newStore, address: e.target.value })}
+          />
+          <Input
+            label="Contact"
+            value={newStore.contact}
+            onChange={(e) => setNewStore({ ...newStore, contact: e.target.value })}
+          />
         </div>
       </Modal>
 
       {/* Add Category Modal */}
-      <Modal open={catModalOpen} onClose={() => setCatModalOpen(false)} title="Add Category" footer={<><Button variant="ghost" onClick={() => setCatModalOpen(false)}>Cancel</Button><Button onClick={handleCreateCategory}>Add Category</Button></>}>
+      <Modal
+        open={catModalOpen}
+        onClose={() => setCatModalOpen(false)}
+        title="Add Category"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setCatModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleCreateCategory}>Add Category</Button>
+          </>
+        }
+      >
         <div className="space-y-4">
-          <Input label="Category Name" value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value })} />
-          <Input label="Image URL" value={newCat.image} onChange={(e) => setNewCat({ ...newCat, image: e.target.value })} />
-          <Input label="Description" value={newCat.description} onChange={(e) => setNewCat({ ...newCat, description: e.target.value })} />
+          <Input
+            label="Category Name"
+            value={newCat.name}
+            onChange={(e) => setNewCat({ ...newCat, name: e.target.value })}
+          />
+          <Input
+            label="Image URL"
+            value={newCat.image}
+            onChange={(e) => setNewCat({ ...newCat, image: e.target.value })}
+          />
+          <Input
+            label="Description"
+            value={newCat.description}
+            onChange={(e) => setNewCat({ ...newCat, description: e.target.value })}
+          />
         </div>
       </Modal>
 
       {/* Create Coupon Modal */}
-      <Modal open={couponModalOpen} onClose={() => setCouponModalOpen(false)} title="Create Discount Coupon" footer={<><Button variant="ghost" onClick={() => setCouponModalOpen(false)}>Cancel</Button><Button onClick={handleCreateCoupon}>Create Coupon</Button></>}>
+      <Modal
+        open={couponModalOpen}
+        onClose={() => setCouponModalOpen(false)}
+        title="Create Discount Coupon"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setCouponModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleCreateCoupon}>Create Coupon</Button>
+          </>
+        }
+      >
         <div className="space-y-4">
-          <Input label="Coupon Code" placeholder="e.g. FRESH15" value={newCoupon.code} onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase() })} />
-          <Input label="Description (Optional)" placeholder="15% off fresh groceries" value={newCoupon.description} onChange={(e) => setNewCoupon({ ...newCoupon, description: e.target.value })} />
+          <Input
+            label="Coupon Code"
+            placeholder="e.g. FRESH15"
+            value={newCoupon.code}
+            onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase() })}
+          />
+          <Input
+            label="Description (Optional)"
+            placeholder="15% off fresh groceries"
+            value={newCoupon.description}
+            onChange={(e) => setNewCoupon({ ...newCoupon, description: e.target.value })}
+          />
           <div className="grid gap-3 sm:grid-cols-2">
             <Select
               label="Discount Type"
               value={newCoupon.discountType}
-              onChange={(e) => setNewCoupon({ ...newCoupon, discountType: e.target.value as 'percentage' | 'fixed' })}
+              onChange={(e) =>
+                setNewCoupon({
+                  ...newCoupon,
+                  discountType: e.target.value as 'percentage' | 'fixed',
+                })
+              }
               options={[
                 { label: 'Percentage (%)', value: 'percentage' },
                 { label: 'Fixed Amount ($)', value: 'fixed' },
               ]}
             />
-            <Input label="Discount Value" type="number" step="0.01" value={newCoupon.discountValue} onChange={(e) => setNewCoupon({ ...newCoupon, discountValue: e.target.value })} />
+            <Input
+              label="Discount Value"
+              type="number"
+              step="0.01"
+              value={newCoupon.discountValue}
+              onChange={(e) => setNewCoupon({ ...newCoupon, discountValue: e.target.value })}
+            />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input label="Min Order Amount ($)" type="number" step="0.01" value={newCoupon.minOrderAmount} onChange={(e) => setNewCoupon({ ...newCoupon, minOrderAmount: e.target.value })} />
-            <Input label="Max Discount Cap ($)" type="number" step="0.01" placeholder="Optional" value={newCoupon.maxDiscountAmount} onChange={(e) => setNewCoupon({ ...newCoupon, maxDiscountAmount: e.target.value })} />
+            <Input
+              label="Min Order Amount ($)"
+              type="number"
+              step="0.01"
+              value={newCoupon.minOrderAmount}
+              onChange={(e) => setNewCoupon({ ...newCoupon, minOrderAmount: e.target.value })}
+            />
+            <Input
+              label="Max Discount Cap ($)"
+              type="number"
+              step="0.01"
+              placeholder="Optional"
+              value={newCoupon.maxDiscountAmount}
+              onChange={(e) => setNewCoupon({ ...newCoupon, maxDiscountAmount: e.target.value })}
+            />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input label="Expiration Date" type="date" value={newCoupon.expiresAt} onChange={(e) => setNewCoupon({ ...newCoupon, expiresAt: e.target.value })} />
-            <Input label="Usage Limit" type="number" placeholder="Unlimited if empty" value={newCoupon.usageLimit} onChange={(e) => setNewCoupon({ ...newCoupon, usageLimit: e.target.value })} />
+            <Input
+              label="Expiration Date"
+              type="date"
+              value={newCoupon.expiresAt}
+              onChange={(e) => setNewCoupon({ ...newCoupon, expiresAt: e.target.value })}
+            />
+            <Input
+              label="Usage Limit"
+              type="number"
+              placeholder="Unlimited if empty"
+              value={newCoupon.usageLimit}
+              onChange={(e) => setNewCoupon({ ...newCoupon, usageLimit: e.target.value })}
+            />
           </div>
         </div>
+      </Modal>
+
+      {/* Confirm Delete Modal */}
+      <Modal
+        open={Boolean(pendingDelete)}
+        onClose={() => !deleting && setPendingDelete(null)}
+        title="Confirm Deletion"
+        description={
+          pendingDelete
+            ? `Are you sure you want to permanently delete ${pendingDelete.label}? This action cannot be undone.`
+            : ''
+        }
+        footer={
+          <>
+            <Button variant="ghost" disabled={deleting} onClick={() => setPendingDelete(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" isLoading={deleting} onClick={handleConfirmDelete}>
+              Delete
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-muted-ink">
+          Please confirm before removing this record from the marketplace database.
+        </p>
       </Modal>
     </div>
   );

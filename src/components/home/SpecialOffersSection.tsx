@@ -29,7 +29,8 @@ export function SpecialOffersSection() {
               Special offers
             </h2>
             <p className="mt-1.5 max-w-lg text-sm text-muted-ink">
-              Fresh markdowns updated directly from partner grocery stores. Original and discounted prices shown transparently.
+              Fresh markdowns updated directly from partner grocery stores. Original and discounted
+              prices shown transparently.
             </p>
           </div>
           <Link to="/shop?hasDiscount=true">

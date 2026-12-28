@@ -60,18 +60,9 @@ export function AppRoutes() {
                 </ProtectedRoute>
               }
             />
-            <Route
-              path="/payment/success"
-              element={<PaymentCallbackPage outcome="success" />}
-            />
-            <Route
-              path="/payment/fail"
-              element={<PaymentCallbackPage outcome="fail" />}
-            />
-            <Route
-              path="/payment/cancel"
-              element={<PaymentCallbackPage outcome="cancel" />}
-            />
+            <Route path="/payment/success" element={<PaymentCallbackPage outcome="success" />} />
+            <Route path="/payment/fail" element={<PaymentCallbackPage outcome="fail" />} />
+            <Route path="/payment/cancel" element={<PaymentCallbackPage outcome="cancel" />} />
             <Route path="/help" element={<InfoPage topic="help" />} />
             <Route path="/delivery-info" element={<InfoPage topic="delivery" />} />
             <Route path="/returns" element={<InfoPage topic="returns" />} />

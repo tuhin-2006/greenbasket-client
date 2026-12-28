@@ -29,9 +29,7 @@ export function RoutePlaceholder({
           <p className="mt-3 text-sm leading-relaxed text-muted-ink sm:text-base">{description}</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link to="/design-system">
-              <Button rightIcon={<ArrowRight className="h-4 w-4" />}>
-                View Design System
-              </Button>
+              <Button rightIcon={<ArrowRight className="h-4 w-4" />}>View Design System</Button>
             </Link>
             <Link to="/shop">
               <Button variant="outline">Browse Shop Route</Button>

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Minus, Plus, ShoppingBag, ShoppingCart, Store, Trash2 } from 'lucide-react';
 import { Breadcrumbs, Button, Card, EmptyState } from '@/components/ui';
@@ -15,10 +16,27 @@ export default function CartPage() {
 
   const totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const deliveryCharge = items.length === 0 ? 0 : subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
+  const deliveryCharge = useMemo(() => {
+    if (items.length === 0) return 0;
+    const storeTotals = new Map<string, number>();
+    items.forEach((item) => {
+      storeTotals.set(
+        item.storeName,
+        (storeTotals.get(item.storeName) || 0) + item.price * item.quantity,
+      );
+    });
+    return Array.from(storeTotals.values()).reduce(
+      (sum, storeTotal) => sum + (storeTotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE),
+      0,
+    );
+  }, [items]);
   const total = subtotal + deliveryCharge;
 
-  const handleQty = async (productId: string, nextQty: number) => {
+  const handleQty = async (productId: string, nextQty: number, stock?: number) => {
+    if (typeof stock === 'number' && nextQty > stock) {
+      notify.warning('Stock limit reached', `Only ${stock} unit(s) available in stock.`);
+      return;
+    }
     updateQuantity(productId, nextQty);
     if (user) {
       try {
@@ -131,7 +149,7 @@ export default function CartPage() {
                   <div className="inline-flex h-9 items-center rounded-full border border-border-strong bg-white px-1">
                     <button
                       type="button"
-                      onClick={() => handleQty(item.productId, item.quantity - 1)}
+                      onClick={() => handleQty(item.productId, item.quantity - 1, item.stock)}
                       aria-label={`Decrease quantity of ${item.name}`}
                       className="flex h-7 w-7 items-center justify-center rounded-full text-ink hover:bg-forest-50 hover:text-forest cursor-pointer"
                     >
@@ -142,9 +160,10 @@ export default function CartPage() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => handleQty(item.productId, item.quantity + 1)}
+                      disabled={typeof item.stock === 'number' && item.quantity >= item.stock}
+                      onClick={() => handleQty(item.productId, item.quantity + 1, item.stock)}
                       aria-label={`Increase quantity of ${item.name}`}
-                      className="flex h-7 w-7 items-center justify-center rounded-full text-ink hover:bg-forest-50 hover:text-forest cursor-pointer"
+                      className="flex h-7 w-7 items-center justify-center rounded-full text-ink hover:bg-forest-50 hover:text-forest disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -195,7 +214,8 @@ export default function CartPage() {
                     <span>${total.toFixed(2)}</span>
                   </div>
                   <p className="mt-1 text-[11px] text-muted-ink">
-                    Final prices, discounts, and delivery fees are verified on the server at checkout.
+                    Final prices, discounts, and delivery fees are verified on the server at
+                    checkout.
                   </p>
                 </div>
               </div>
@@ -205,7 +225,10 @@ export default function CartPage() {
                   Proceed to Checkout
                 </Button>
               </Link>
-              <Link to="/shop" className="mt-3 block text-center text-xs font-semibold text-forest hover:underline">
+              <Link
+                to="/shop"
+                className="mt-3 block text-center text-xs font-semibold text-forest hover:underline"
+              >
                 Continue Shopping
               </Link>
             </Card>

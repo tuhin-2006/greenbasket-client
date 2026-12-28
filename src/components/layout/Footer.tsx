@@ -22,7 +22,14 @@ function FacebookIcon({ className }: { className?: string }) {
 
 function InstagramIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className={className} aria-hidden="true">
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      className={className}
+      aria-hidden="true"
+    >
       <rect x="3" y="3" width="18" height="18" rx="5" />
       <circle cx="12" cy="12" r="4" />
       <circle cx="17.5" cy="6.5" r="0.75" fill="currentColor" stroke="none" />
@@ -49,10 +56,10 @@ const QUICK_LINKS = [
 const CATEGORIES = [
   'Fresh Produce',
   'Dairy & Eggs',
-  'Bakery & Bread',
+  'Bakery',
   'Pantry Staples',
   'Beverages',
-  'Healthy Snacks',
+  'Snacks',
 ];
 
 const SUPPORT_LINKS = [
@@ -136,9 +143,21 @@ export function Footer() {
             <div className="mt-6 flex items-center gap-2.5">
               {[
                 { label: 'X', href: 'https://x.com', icon: <XBrandIcon className="h-4 w-4" /> },
-                { label: 'Facebook', href: 'https://facebook.com', icon: <FacebookIcon className="h-4 w-4" /> },
-                { label: 'Instagram', href: 'https://instagram.com', icon: <InstagramIcon className="h-4 w-4" /> },
-                { label: 'YouTube', href: 'https://youtube.com', icon: <YoutubeIcon className="h-4 w-4" /> },
+                {
+                  label: 'Facebook',
+                  href: 'https://facebook.com',
+                  icon: <FacebookIcon className="h-4 w-4" />,
+                },
+                {
+                  label: 'Instagram',
+                  href: 'https://instagram.com',
+                  icon: <InstagramIcon className="h-4 w-4" />,
+                },
+                {
+                  label: 'YouTube',
+                  href: 'https://youtube.com',
+                  icon: <YoutubeIcon className="h-4 w-4" />,
+                },
               ].map((social) => (
                 <a
                   key={social.label}
@@ -162,10 +181,7 @@ export function Footer() {
             <ul className="mt-4 space-y-2.5 text-sm">
               {QUICK_LINKS.map((link) => (
                 <li key={link.label}>
-                  <Link
-                    to={link.to}
-                    className="text-white/75 transition-colors hover:text-white"
-                  >
+                  <Link to={link.to} className="text-white/75 transition-colors hover:text-white">
                     {link.label}
                   </Link>
                 </li>
@@ -200,10 +216,7 @@ export function Footer() {
             <ul className="mt-4 space-y-2.5 text-sm">
               {SUPPORT_LINKS.map((link) => (
                 <li key={link.label}>
-                  <Link
-                    to={link.to}
-                    className="text-white/75 transition-colors hover:text-white"
-                  >
+                  <Link to={link.to} className="text-white/75 transition-colors hover:text-white">
                     {link.label}
                   </Link>
                 </li>
@@ -229,7 +242,10 @@ export function Footer() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-fresh-lime" />
-                <a href="mailto:support@greenbasket.com" className="whitespace-nowrap hover:text-white">
+                <a
+                  href="mailto:support@greenbasket.com"
+                  className="whitespace-nowrap hover:text-white"
+                >
                   support@greenbasket.com
                 </a>
               </li>

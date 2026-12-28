@@ -34,7 +34,8 @@ export function AuthLayout() {
               Smarter grocery shopping starts here.
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-white/75">
-              Connect with neighborhood grocery stores, compare fresh produce, and get doorstep delivery without the hassle.
+              Connect with neighborhood grocery stores, compare fresh produce, and get doorstep
+              delivery without the hassle.
             </p>
           </div>
           <ul className="space-y-3">

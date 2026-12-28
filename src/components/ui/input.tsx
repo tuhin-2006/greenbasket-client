@@ -10,17 +10,17 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, error, helperText, leftIcon, rightIcon, id, type = 'text', ...props }, ref) => {
+  (
+    { className, label, error, helperText, leftIcon, rightIcon, id, type = 'text', ...props },
+    ref,
+  ) => {
     const generatedId = useId();
     const inputId = id || generatedId;
 
     return (
       <div className="flex w-full flex-col gap-1.5">
         {label && (
-          <label
-            htmlFor={inputId}
-            className="text-sm font-medium text-ink"
-          >
+          <label htmlFor={inputId} className="text-sm font-medium text-ink">
             {label}
           </label>
         )}
@@ -47,9 +47,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             {...props}
           />
           {rightIcon && (
-            <span className="absolute right-3.5 flex items-center text-muted-ink">
-              {rightIcon}
-            </span>
+            <span className="absolute right-3.5 flex items-center text-muted-ink">{rightIcon}</span>
           )}
         </div>
         {error ? (

@@ -19,6 +19,7 @@ import {
   Clock,
   DollarSign,
   Edit3,
+  Eye,
   Package,
   PackageX,
   Plus,
@@ -49,6 +50,7 @@ import {
   TableSkeleton,
 } from '@/components/ui';
 import { GROCERY_CATEGORIES } from '@/constants/catalog';
+import { useCategories } from '@/hooks/useCatalog';
 import { api, getApiErrorMessage } from '@/services/api';
 import { notify } from '@/utils/toast';
 
@@ -84,9 +86,21 @@ interface ManagerOrder {
   orderNumber: string;
   customerName: string;
   totalAmount: number;
+  subtotal?: number;
+  discount?: number;
+  deliveryCharge?: number;
+  paymentMethod?: string;
   paymentStatus: string;
   orderStatus: string;
   createdAt: string;
+  items?: Array<{ name: string; unit: string; quantity: number; lineTotal: number }>;
+  deliveryAddress?: {
+    fullName: string;
+    phone: string;
+    streetAddress: string;
+    city: string;
+    notes?: string;
+  };
 }
 
 const ORDER_STATUS_OPTIONS = [
@@ -112,6 +126,16 @@ export default function ManagerDashboardPage() {
   // Edit modal
   const [editing, setEditing] = useState<ManagerProduct | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+
+  // Order details & delete confirmation modals
+  const [selectedOrder, setSelectedOrder] = useState<ManagerOrder | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const { data: dynamicCategories } = useCategories();
+  const categoryNames = dynamicCategories?.length
+    ? dynamicCategories.map((c) => c.name)
+    : [...GROCERY_CATEGORIES];
 
   // Add product state
   const [form, setForm] = useState({
@@ -144,7 +168,12 @@ export default function ManagerDashboardPage() {
         data: ManagerProduct[];
         pagination: { total: number; page: number; totalPages: number };
       }>('/manager/products', {
-        params: { search: search || undefined, category: categoryFilter || undefined, page, limit: 8 },
+        params: {
+          search: search || undefined,
+          category: categoryFilter || undefined,
+          page,
+          limit: 8,
+        },
       });
       return data;
     },
@@ -197,7 +226,10 @@ export default function ManagerDashboardPage() {
 
   const handleCreateProduct = async () => {
     if (!form.name.trim() || !form.image.trim() || !form.price) {
-      notify.error('Missing fields', 'Please fill product name, price, and upload/provide an image URL.');
+      notify.error(
+        'Missing fields',
+        'Please fill product name, price, and upload/provide an image URL.',
+      );
       return;
     }
     setCreating(true);
@@ -244,6 +276,7 @@ export default function ManagerDashboardPage() {
         discountPrice: editing.discountPrice ? Number(editing.discountPrice) : null,
         unit: editing.unit,
         stock: Number(editing.stock),
+        isFeatured: editing.isFeatured,
       });
       notify.success('Product updated', 'Changes saved to MongoDB.');
       setEditing(null);
@@ -255,13 +288,20 @@ export default function ManagerDashboardPage() {
     }
   };
 
-  const handleDeleteProduct = async (id: string, name: string) => {
+  const handleDeleteProduct = (id: string, name: string) => setPendingDelete({ id, name });
+
+  const handleConfirmDeleteProduct = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      await api.delete(`/products/${id}`);
-      notify.success('Deleted', `${name} was removed from your store.`);
+      await api.delete(`/products/${pendingDelete.id}`);
+      notify.success('Deleted', `${pendingDelete.name} was removed from your store.`);
+      setPendingDelete(null);
       queryClient.invalidateQueries({ queryKey: ['manager'] });
     } catch (error) {
       notify.error('Delete failed', getApiErrorMessage(error));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -310,7 +350,9 @@ export default function ManagerDashboardPage() {
                       : 'Store Manager Overview'}
             </h1>
             <p className="mt-1 text-sm text-muted-ink">
-              {ov?.store ? `${ov.store.name} · ${ov.store.address}` : 'Scoped strictly to your assigned store.'}
+              {ov?.store
+                ? `${ov.store.name} · ${ov.store.address}`
+                : 'Scoped strictly to your assigned store.'}
             </p>
           </div>
           {tab !== 'add-product' && (
@@ -349,19 +391,61 @@ export default function ManagerDashboardPage() {
             <>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {[
-                  { label: 'Total Products', value: ov?.totalProducts ?? 0, icon: <Store className="h-4.5 w-4.5" />, cls: 'bg-forest-50 text-forest' },
-                  { label: 'Available Products', value: ov?.availableProducts ?? 0, icon: <CheckCircle2 className="h-4.5 w-4.5" />, cls: 'bg-forest-100 text-deep-green' },
-                  { label: 'Low Stock Products', value: ov?.lowStockProducts ?? 0, icon: <AlertTriangle className="h-4.5 w-4.5" />, cls: 'bg-warning-soft text-warning' },
-                  { label: 'Out of Stock', value: ov?.outOfStockProducts ?? 0, icon: <PackageX className="h-4.5 w-4.5" />, cls: 'bg-danger-soft text-danger' },
-                  { label: 'Total Orders', value: ov?.totalOrders ?? 0, icon: <Package className="h-4.5 w-4.5" />, cls: 'bg-forest-50 text-forest' },
-                  { label: 'Pending Orders', value: ov?.pendingOrders ?? 0, icon: <Clock className="h-4.5 w-4.5" />, cls: 'bg-warning-soft text-warning' },
-                  { label: 'Completed Orders', value: ov?.completedOrders ?? 0, icon: <CheckCircle2 className="h-4.5 w-4.5" />, cls: 'bg-forest-100 text-deep-green' },
-                  { label: 'Total Sales', value: `$${(ov?.totalSales ?? 0).toFixed(2)}`, icon: <DollarSign className="h-4.5 w-4.5" />, cls: 'bg-lime-soft text-deep-green' },
+                  {
+                    label: 'Total Products',
+                    value: ov?.totalProducts ?? 0,
+                    icon: <Store className="h-4.5 w-4.5" />,
+                    cls: 'bg-forest-50 text-forest',
+                  },
+                  {
+                    label: 'Available Products',
+                    value: ov?.availableProducts ?? 0,
+                    icon: <CheckCircle2 className="h-4.5 w-4.5" />,
+                    cls: 'bg-forest-100 text-deep-green',
+                  },
+                  {
+                    label: 'Low Stock Products',
+                    value: ov?.lowStockProducts ?? 0,
+                    icon: <AlertTriangle className="h-4.5 w-4.5" />,
+                    cls: 'bg-warning-soft text-warning',
+                  },
+                  {
+                    label: 'Out of Stock',
+                    value: ov?.outOfStockProducts ?? 0,
+                    icon: <PackageX className="h-4.5 w-4.5" />,
+                    cls: 'bg-danger-soft text-danger',
+                  },
+                  {
+                    label: 'Total Orders',
+                    value: ov?.totalOrders ?? 0,
+                    icon: <Package className="h-4.5 w-4.5" />,
+                    cls: 'bg-forest-50 text-forest',
+                  },
+                  {
+                    label: 'Pending Orders',
+                    value: ov?.pendingOrders ?? 0,
+                    icon: <Clock className="h-4.5 w-4.5" />,
+                    cls: 'bg-warning-soft text-warning',
+                  },
+                  {
+                    label: 'Completed Orders',
+                    value: ov?.completedOrders ?? 0,
+                    icon: <CheckCircle2 className="h-4.5 w-4.5" />,
+                    cls: 'bg-forest-100 text-deep-green',
+                  },
+                  {
+                    label: 'Total Sales',
+                    value: `$${(ov?.totalSales ?? 0).toFixed(2)}`,
+                    icon: <DollarSign className="h-4.5 w-4.5" />,
+                    cls: 'bg-lime-soft text-deep-green',
+                  },
                 ].map((stat) => (
                   <Card key={stat.label} className="p-5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-muted-ink">{stat.label}</span>
-                      <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${stat.cls}`}>
+                      <span
+                        className={`flex h-8 w-8 items-center justify-center rounded-xl ${stat.cls}`}
+                      >
                         {stat.icon}
                       </span>
                     </div>
@@ -397,7 +481,13 @@ export default function ManagerDashboardPage() {
                   <div className="mt-4 h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
-                        <Pie data={orderChartData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={85}>
+                        <Pie
+                          data={orderChartData}
+                          dataKey="value"
+                          nameKey="name"
+                          innerRadius={55}
+                          outerRadius={85}
+                        >
                           {orderChartData.map((entry) => (
                             <Cell key={entry.name} fill={entry.color} />
                           ))}
@@ -437,7 +527,7 @@ export default function ManagerDashboardPage() {
                 }}
                 options={[
                   { label: 'All Categories', value: '' },
-                  ...GROCERY_CATEGORIES.map((c) => ({ label: c, value: c })),
+                  ...categoryNames.map((c) => ({ label: c, value: c })),
                 ]}
               />
             </div>
@@ -445,14 +535,23 @@ export default function ManagerDashboardPage() {
 
           {productsQuery.isLoading ? (
             <TableSkeleton rows={5} cols={6} />
+          ) : productsQuery.isError ? (
+            <EmptyState
+              icon={<RefreshCw className="h-6 w-6" />}
+              title="Unable to load store products"
+              description={getApiErrorMessage(productsQuery.error)}
+              action={
+                <Button variant="outline" size="sm" onClick={() => productsQuery.refetch()}>
+                  Retry
+                </Button>
+              }
+            />
           ) : !productsQuery.data?.data?.length ? (
             <EmptyState
               title="No products in your store yet"
               description="Add your first grocery product to start accepting customer orders."
               action={
-                <Button onClick={() => setSearchParams({ tab: 'add-product' })}>
-                  Add Product
-                </Button>
+                <Button onClick={() => setSearchParams({ tab: 'add-product' })}>Add Product</Button>
               }
             />
           ) : (
@@ -472,7 +571,11 @@ export default function ManagerDashboardPage() {
                   {productsQuery.data.data.map((p) => (
                     <TableRow key={p._id}>
                       <TableCell className="flex items-center gap-3">
-                        <img src={p.image} alt={p.name} className="h-10 w-10 rounded-lg object-cover bg-cream-dark" />
+                        <img
+                          src={p.image}
+                          alt={p.name}
+                          className="h-10 w-10 rounded-lg object-cover bg-cream-dark"
+                        />
                         <div>
                           <p className="font-semibold text-ink">{p.name}</p>
                           <p className="text-xs text-muted-ink">{p.unit}</p>
@@ -484,16 +587,28 @@ export default function ManagerDashboardPage() {
                       </TableCell>
                       <TableCell>{p.stock}</TableCell>
                       <TableCell>
-                        <Badge variant={p.stock <= 0 ? 'danger' : p.stock <= 5 ? 'warning' : 'success'}>
+                        <Badge
+                          variant={p.stock <= 0 ? 'danger' : p.stock <= 5 ? 'warning' : 'success'}
+                        >
                           {p.stock <= 0 ? 'Out of Stock' : p.stock <= 5 ? 'Low Stock' : 'In Stock'}
                         </Badge>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1.5">
-                          <Button variant="outline" size="sm" leftIcon={<Edit3 className="h-3.5 w-3.5" />} onClick={() => setEditing(p)}>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            leftIcon={<Edit3 className="h-3.5 w-3.5" />}
+                            onClick={() => setEditing(p)}
+                          >
                             Edit
                           </Button>
-                          <Button variant="ghost" size="sm" className="text-danger hover:bg-danger-soft" onClick={() => handleDeleteProduct(p._id, p.name)}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-danger hover:bg-danger-soft"
+                            onClick={() => handleDeleteProduct(p._id, p.name)}
+                          >
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -526,7 +641,7 @@ export default function ManagerDashboardPage() {
               label="Category"
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
-              options={GROCERY_CATEGORIES.map((c) => ({ label: c, value: c }))}
+              options={categoryNames.map((c) => ({ label: c, value: c }))}
             />
             <div className="sm:col-span-2">
               <Input
@@ -583,13 +698,32 @@ export default function ManagerDashboardPage() {
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-[var(--radius-md)] bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-deep-green">
                 <Upload className="h-4 w-4" />
                 {uploading ? 'Uploading...' : 'Upload via Cloudinary'}
-                <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleFileUpload} disabled={uploading} />
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={handleFileUpload}
+                  disabled={uploading}
+                />
               </label>
               <span className="text-xs text-muted-ink">JPEG, PNG, or WebP · Max 5MB</span>
               {form.image && (
-                <img src={form.image} alt="Preview" className="ml-auto h-14 w-14 rounded-lg object-cover border border-border-subtle" />
+                <img
+                  src={form.image}
+                  alt="Preview"
+                  className="ml-auto h-14 w-14 rounded-lg object-cover border border-border-subtle"
+                />
               )}
             </div>
+            <label className="sm:col-span-2 flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
+              <input
+                type="checkbox"
+                checked={form.isFeatured}
+                onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
+                className="h-4 w-4 accent-forest cursor-pointer"
+              />
+              <span>Feature this product on the homepage</span>
+            </label>
           </div>
 
           <Button className="mt-6" size="lg" isLoading={creating} onClick={handleCreateProduct}>
@@ -602,7 +736,18 @@ export default function ManagerDashboardPage() {
       {tab === 'orders' && (
         <>
           {ordersQuery.isLoading ? (
-            <TableSkeleton rows={5} cols={6} />
+            <TableSkeleton rows={5} cols={7} />
+          ) : ordersQuery.isError ? (
+            <EmptyState
+              icon={<RefreshCw className="h-6 w-6" />}
+              title="Unable to load incoming orders"
+              description={getApiErrorMessage(ordersQuery.error)}
+              action={
+                <Button variant="outline" size="sm" onClick={() => ordersQuery.refetch()}>
+                  Retry
+                </Button>
+              }
+            />
           ) : !ordersQuery.data?.length ? (
             <EmptyState
               title="No incoming store orders"
@@ -618,6 +763,7 @@ export default function ManagerDashboardPage() {
                   <TableHead>Amount</TableHead>
                   <TableHead>Payment</TableHead>
                   <TableHead>Order Status</TableHead>
+                  <TableHead>Details</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -632,7 +778,15 @@ export default function ManagerDashboardPage() {
                     </TableCell>
                     <TableCell className="font-semibold">${o.totalAmount.toFixed(2)}</TableCell>
                     <TableCell>
-                      <Badge variant={o.paymentStatus === 'paid' ? 'success' : 'warning'}>
+                      <Badge
+                        variant={
+                          o.paymentStatus === 'paid'
+                            ? 'success'
+                            : ['failed', 'refunded', 'cancelled'].includes(o.paymentStatus)
+                              ? 'danger'
+                              : 'warning'
+                        }
+                      >
                         {o.paymentStatus}
                       </Badge>
                     </TableCell>
@@ -642,6 +796,16 @@ export default function ManagerDashboardPage() {
                         onChange={(e) => handleUpdateOrderStatus(o._id, e.target.value)}
                         options={ORDER_STATUS_OPTIONS}
                       />
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        leftIcon={<Eye className="h-3.5 w-3.5" />}
+                        onClick={() => setSelectedOrder(o)}
+                      >
+                        View
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -661,21 +825,137 @@ export default function ManagerDashboardPage() {
         title="Edit Product"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
-            <Button isLoading={savingEdit} onClick={handleSaveEdit}>Save Changes</Button>
+            <Button variant="ghost" onClick={() => setEditing(null)}>
+              Cancel
+            </Button>
+            <Button isLoading={savingEdit} onClick={handleSaveEdit}>
+              Save Changes
+            </Button>
           </>
         }
       >
         {editing && (
           <div className="space-y-4">
-            <Input label="Name" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
+            <Input
+              label="Name"
+              value={editing.name}
+              onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+            />
             <div className="grid grid-cols-2 gap-3">
-              <Input label="Price ($)" type="number" step="0.01" value={editing.price} onChange={(e) => setEditing({ ...editing, price: Number(e.target.value) })} />
-              <Input label="Stock" type="number" value={editing.stock} onChange={(e) => setEditing({ ...editing, stock: Number(e.target.value) })} />
+              <Input
+                label="Price ($)"
+                type="number"
+                step="0.01"
+                value={editing.price}
+                onChange={(e) => setEditing({ ...editing, price: Number(e.target.value) })}
+              />
+              <Input
+                label="Discount Price ($)"
+                type="number"
+                step="0.01"
+                placeholder="Optional"
+                value={editing.discountPrice ?? ''}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    discountPrice: e.target.value ? Number(e.target.value) : null,
+                  })
+                }
+              />
             </div>
-            <Input label="Unit" value={editing.unit} onChange={(e) => setEditing({ ...editing, unit: e.target.value })} />
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                label="Stock"
+                type="number"
+                value={editing.stock}
+                onChange={(e) => setEditing({ ...editing, stock: Number(e.target.value) })}
+              />
+              <Input
+                label="Unit"
+                value={editing.unit}
+                onChange={(e) => setEditing({ ...editing, unit: e.target.value })}
+              />
+            </div>
+            <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
+              <input
+                type="checkbox"
+                checked={editing.isFeatured}
+                onChange={(e) => setEditing({ ...editing, isFeatured: e.target.checked })}
+                className="h-4 w-4 accent-forest cursor-pointer"
+              />
+              <span>Feature on homepage</span>
+            </label>
           </div>
         )}
+      </Modal>
+
+      {/* Order Details Modal */}
+      <Modal
+        open={Boolean(selectedOrder)}
+        onClose={() => setSelectedOrder(null)}
+        title={selectedOrder ? `Order ${selectedOrder.orderNumber}` : ''}
+        description={selectedOrder ? `Customer: ${selectedOrder.customerName}` : ''}
+      >
+        {selectedOrder && (
+          <div className="space-y-4 text-sm">
+            {selectedOrder.deliveryAddress && (
+              <div className="rounded-[var(--radius-md)] bg-warm-cream p-3.5">
+                <p className="text-xs font-bold uppercase text-muted-ink">Delivery Details</p>
+                <p className="mt-1 font-semibold text-ink">
+                  {selectedOrder.deliveryAddress.fullName}
+                </p>
+                <p className="text-xs text-muted-ink">{selectedOrder.deliveryAddress.phone}</p>
+                <p className="text-xs text-muted-ink">
+                  {selectedOrder.deliveryAddress.streetAddress},{' '}
+                  {selectedOrder.deliveryAddress.city}
+                </p>
+                {selectedOrder.deliveryAddress.notes && (
+                  <p className="mt-1.5 text-xs italic text-deep-green">
+                    Note: {selectedOrder.deliveryAddress.notes}
+                  </p>
+                )}
+              </div>
+            )}
+            <div className="divide-y divide-border-subtle">
+              {(selectedOrder.items || []).map((item, idx) => (
+                <div key={idx} className="flex justify-between py-2">
+                  <span>
+                    {item.quantity} × {item.name} ({item.unit})
+                  </span>
+                  <span className="font-semibold">${item.lineTotal.toFixed(2)}</span>
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-between border-t border-border-subtle pt-3 text-base font-extrabold text-deep-green">
+              <span>Total</span>
+              <span>${selectedOrder.totalAmount.toFixed(2)}</span>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Confirm Delete Product Modal */}
+      <Modal
+        open={Boolean(pendingDelete)}
+        onClose={() => !deleting && setPendingDelete(null)}
+        title="Delete Product"
+        description={
+          pendingDelete
+            ? `Are you sure you want to delete "${pendingDelete.name}" from your store?`
+            : ''
+        }
+        footer={
+          <>
+            <Button variant="ghost" disabled={deleting} onClick={() => setPendingDelete(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" isLoading={deleting} onClick={handleConfirmDeleteProduct}>
+              Delete
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-muted-ink">This action cannot be undone.</p>
       </Modal>
     </div>
   );

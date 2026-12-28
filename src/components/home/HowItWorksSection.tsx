@@ -61,9 +61,7 @@ export function HowItWorksSection() {
                 <h3 className="mt-5 font-[var(--font-display)] text-lg font-bold text-ink">
                   {step.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-ink">
-                  {step.description}
-                </p>
+                <p className="mt-2 text-sm leading-relaxed text-muted-ink">{step.description}</p>
               </div>
             </StaggerItem>
           ))}

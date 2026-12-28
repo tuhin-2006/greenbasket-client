@@ -16,7 +16,8 @@ export default function NotFoundPage() {
           Page not found
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-ink">
-          The aisle you&apos;re looking for doesn&apos;t exist or has been moved. Let&apos;s get you back to fresh groceries.
+          The aisle you&apos;re looking for doesn&apos;t exist or has been moved. Let&apos;s get you
+          back to fresh groceries.
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <Link to="/">

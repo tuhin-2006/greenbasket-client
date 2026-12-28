@@ -89,14 +89,24 @@ export function Sidebar({
 
   return (
     <>
-      <aside className={cn('hidden w-64 shrink-0 overflow-hidden rounded-[var(--radius-lg)] lg:block', className)}>
+      <aside
+        className={cn(
+          'hidden w-64 shrink-0 overflow-hidden rounded-[var(--radius-lg)] lg:block',
+          className,
+        )}
+      >
         {content}
       </aside>
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="absolute inset-0 bg-deep-green/45 backdrop-blur-[2px]" onClick={onCloseMobile} />
-          <aside className="relative z-10 h-full w-64 shadow-[var(--shadow-overlay)]">{content}</aside>
+          <div
+            className="absolute inset-0 bg-deep-green/45 backdrop-blur-[2px]"
+            onClick={onCloseMobile}
+          />
+          <aside className="relative z-10 h-full w-64 shadow-[var(--shadow-overlay)]">
+            {content}
+          </aside>
         </div>
       )}
     </>

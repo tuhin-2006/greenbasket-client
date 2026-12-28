@@ -112,7 +112,10 @@ export default function LoginPage() {
 
       <p className="mt-6 text-center text-sm text-muted-ink">
         New to GreenBasket?{' '}
-        <Link to="/register" className="font-semibold text-forest hover:text-deep-green hover:underline">
+        <Link
+          to="/register"
+          className="font-semibold text-forest hover:text-deep-green hover:underline"
+        >
           Create an account
         </Link>
       </p>

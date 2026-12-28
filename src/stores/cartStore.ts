@@ -19,14 +19,27 @@ export const useCartStore = create<CartState>()(
       addItem: (item, quantity = 1) => {
         set((state) => {
           const existing = state.items.find((i) => i.productId === item.productId);
+          const maxStock = item.stock ?? existing?.stock;
           if (existing) {
+            const rawNext = existing.quantity + quantity;
+            const nextQty =
+              typeof maxStock === 'number' && maxStock >= 0 ? Math.min(rawNext, maxStock) : rawNext;
             return {
               items: state.items.map((i) =>
-                i.productId === item.productId ? { ...i, quantity: i.quantity + quantity } : i,
+                i.productId === item.productId
+                  ? {
+                      ...i,
+                      quantity: nextQty,
+                      ...(typeof maxStock === 'number' ? { stock: maxStock } : {}),
+                    }
+                  : i,
               ),
             };
           }
-          return { items: [...state.items, { ...item, quantity }] };
+          const initialQty =
+            typeof maxStock === 'number' && maxStock >= 0 ? Math.min(quantity, maxStock) : quantity;
+          if (initialQty <= 0) return state;
+          return { items: [...state.items, { ...item, quantity: initialQty }] };
         });
       },
       updateQuantity: (productId, quantity) => {
@@ -35,7 +48,12 @@ export const useCartStore = create<CartState>()(
           return;
         }
         set((state) => ({
-          items: state.items.map((i) => (i.productId === productId ? { ...i, quantity } : i)),
+          items: state.items.map((i) => {
+            if (i.productId !== productId) return i;
+            const cappedQty =
+              typeof i.stock === 'number' && i.stock >= 0 ? Math.min(quantity, i.stock) : quantity;
+            return { ...i, quantity: cappedQty };
+          }),
         }));
       },
       removeItem: (productId) => {

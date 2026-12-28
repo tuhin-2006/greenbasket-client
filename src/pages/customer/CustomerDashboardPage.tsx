@@ -1,15 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  CheckCircle2,
-  Clock,
-  Eye,
-  Package,
-  RefreshCw,
-  ShoppingBag,
-  XCircle,
-} from 'lucide-react';
+import { CheckCircle2, Clock, Eye, Package, RefreshCw, ShoppingBag, XCircle } from 'lucide-react';
 import { ProfileManager } from '@/components/dashboard/ProfileManager';
 import {
   Badge,
@@ -87,6 +79,27 @@ export default function CustomerDashboardPage() {
     enabled: tab === 'orders',
   });
 
+  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
+
+  const handleRetryPayment = async (orderId: string) => {
+    setPayingOrderId(orderId);
+    try {
+      const { data } = await api.post<{ success: boolean; url?: string }>(
+        '/payments/create-checkout-session',
+        { orderId },
+      );
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        notify.error('Payment unavailable', 'Could not start Stripe checkout session.');
+      }
+    } catch (error) {
+      notify.error('Payment failed', getApiErrorMessage(error));
+    } finally {
+      setPayingOrderId(null);
+    }
+  };
+
   const handleCancelOrder = async (orderId: string) => {
     try {
       await api.patch(`/orders/${orderId}/cancel`);
@@ -102,7 +115,11 @@ export default function CustomerDashboardPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-[var(--font-display)] text-2xl font-extrabold text-deep-green sm:text-3xl">
-            {tab === 'orders' ? 'My Orders' : tab === 'profile' ? 'Profile Settings' : 'Customer Overview'}
+            {tab === 'orders'
+              ? 'My Orders'
+              : tab === 'profile'
+                ? 'Profile Settings'
+                : 'Customer Overview'}
           </h1>
           <p className="mt-1 text-sm text-muted-ink">
             {tab === 'orders'
@@ -143,15 +160,37 @@ export default function CustomerDashboardPage() {
             <>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {[
-                  { label: 'Total Orders', value: overviewQuery.data?.totalOrders ?? 0, icon: <Package className="h-5 w-5" />, tone: 'bg-forest-50 text-forest' },
-                  { label: 'Pending Orders', value: overviewQuery.data?.pendingOrders ?? 0, icon: <Clock className="h-5 w-5" />, tone: 'bg-warning-soft text-warning' },
-                  { label: 'Completed Orders', value: overviewQuery.data?.completedOrders ?? 0, icon: <CheckCircle2 className="h-5 w-5" />, tone: 'bg-forest-100 text-deep-green' },
-                  { label: 'Cancelled Orders', value: overviewQuery.data?.cancelledOrders ?? 0, icon: <XCircle className="h-5 w-5" />, tone: 'bg-danger-soft text-danger' },
+                  {
+                    label: 'Total Orders',
+                    value: overviewQuery.data?.totalOrders ?? 0,
+                    icon: <Package className="h-5 w-5" />,
+                    tone: 'bg-forest-50 text-forest',
+                  },
+                  {
+                    label: 'Pending Orders',
+                    value: overviewQuery.data?.pendingOrders ?? 0,
+                    icon: <Clock className="h-5 w-5" />,
+                    tone: 'bg-warning-soft text-warning',
+                  },
+                  {
+                    label: 'Completed Orders',
+                    value: overviewQuery.data?.completedOrders ?? 0,
+                    icon: <CheckCircle2 className="h-5 w-5" />,
+                    tone: 'bg-forest-100 text-deep-green',
+                  },
+                  {
+                    label: 'Cancelled Orders',
+                    value: overviewQuery.data?.cancelledOrders ?? 0,
+                    icon: <XCircle className="h-5 w-5" />,
+                    tone: 'bg-danger-soft text-danger',
+                  },
                 ].map((stat) => (
                   <Card key={stat.label} className="p-5">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium text-muted-ink">{stat.label}</span>
-                      <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${stat.tone}`}>
+                      <span
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl ${stat.tone}`}
+                      >
                         {stat.icon}
                       </span>
                     </div>
@@ -194,7 +233,9 @@ export default function CustomerDashboardPage() {
                             {order.orderNumber}
                           </TableCell>
                           <TableCell>{order.storeName}</TableCell>
-                          <TableCell className="font-semibold">${order.totalAmount.toFixed(2)}</TableCell>
+                          <TableCell className="font-semibold">
+                            ${order.totalAmount.toFixed(2)}
+                          </TableCell>
                           <TableCell>
                             <Badge variant={getStatusVariant(order.paymentStatus)}>
                               {order.paymentStatus}
@@ -286,6 +327,17 @@ export default function CustomerDashboardPage() {
                         >
                           Details
                         </Button>
+                        {order.paymentMethod === 'stripe' &&
+                          order.paymentStatus !== 'paid' &&
+                          order.orderStatus !== 'cancelled' && (
+                            <Button
+                              size="sm"
+                              isLoading={payingOrderId === order._id}
+                              onClick={() => handleRetryPayment(order._id)}
+                            >
+                              Pay Now
+                            </Button>
+                          )}
                         {['pending', 'confirmed'].includes(order.orderStatus) && (
                           <Button
                             variant="ghost"
@@ -320,10 +372,13 @@ export default function CustomerDashboardPage() {
           <div className="space-y-4 text-sm">
             <div className="rounded-[var(--radius-md)] bg-warm-cream p-3.5">
               <p className="text-xs font-bold uppercase text-muted-ink">Delivery Address</p>
-              <p className="mt-1 font-semibold text-ink">{selectedOrder.deliveryAddress?.fullName}</p>
+              <p className="mt-1 font-semibold text-ink">
+                {selectedOrder.deliveryAddress?.fullName}
+              </p>
               <p className="text-xs text-muted-ink">{selectedOrder.deliveryAddress?.phone}</p>
               <p className="text-xs text-muted-ink">
-                {selectedOrder.deliveryAddress?.streetAddress}, {selectedOrder.deliveryAddress?.city}
+                {selectedOrder.deliveryAddress?.streetAddress},{' '}
+                {selectedOrder.deliveryAddress?.city}
               </p>
             </div>
 

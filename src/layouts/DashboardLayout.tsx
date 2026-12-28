@@ -29,29 +29,114 @@ import type { UserRole } from '@/types';
 
 const ROLE_MENUS: Record<UserRole, Array<SidebarNavItem & { path: string }>> = {
   admin: [
-    { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, path: '/dashboard/admin' },
-    { id: 'managers', label: 'Store Managers', icon: <Users className="h-4 w-4" />, path: '/dashboard/admin?tab=managers' },
-    { id: 'stores', label: 'Stores', icon: <Store className="h-4 w-4" />, path: '/dashboard/admin?tab=stores' },
-    { id: 'users', label: 'Users', icon: <Users className="h-4 w-4" />, path: '/dashboard/admin?tab=users' },
-    { id: 'categories', label: 'Categories', icon: <Layers className="h-4 w-4" />, path: '/dashboard/admin?tab=categories' },
-    { id: 'products', label: 'Products', icon: <Package className="h-4 w-4" />, path: '/dashboard/admin?tab=products' },
-    { id: 'coupons', label: 'Coupons', icon: <Tag className="h-4 w-4" />, path: '/dashboard/admin?tab=coupons' },
-    { id: 'transactions', label: 'Transactions', icon: <CreditCard className="h-4 w-4" />, path: '/dashboard/admin?tab=transactions' },
-    { id: 'profile', label: 'Admin Profile', icon: <User className="h-4 w-4" />, path: '/dashboard/admin?tab=profile' },
+    {
+      id: 'overview',
+      label: 'Overview',
+      icon: <LayoutDashboard className="h-4 w-4" />,
+      path: '/dashboard/admin',
+    },
+    {
+      id: 'managers',
+      label: 'Store Managers',
+      icon: <Users className="h-4 w-4" />,
+      path: '/dashboard/admin?tab=managers',
+    },
+    {
+      id: 'stores',
+      label: 'Stores',
+      icon: <Store className="h-4 w-4" />,
+      path: '/dashboard/admin?tab=stores',
+    },
+    {
+      id: 'users',
+      label: 'Users',
+      icon: <Users className="h-4 w-4" />,
+      path: '/dashboard/admin?tab=users',
+    },
+    {
+      id: 'categories',
+      label: 'Categories',
+      icon: <Layers className="h-4 w-4" />,
+      path: '/dashboard/admin?tab=categories',
+    },
+    {
+      id: 'products',
+      label: 'Products',
+      icon: <Package className="h-4 w-4" />,
+      path: '/dashboard/admin?tab=products',
+    },
+    {
+      id: 'coupons',
+      label: 'Coupons',
+      icon: <Tag className="h-4 w-4" />,
+      path: '/dashboard/admin?tab=coupons',
+    },
+    {
+      id: 'transactions',
+      label: 'Transactions',
+      icon: <CreditCard className="h-4 w-4" />,
+      path: '/dashboard/admin?tab=transactions',
+    },
+    {
+      id: 'profile',
+      label: 'Admin Profile',
+      icon: <User className="h-4 w-4" />,
+      path: '/dashboard/admin?tab=profile',
+    },
   ],
   manager: [
-    { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, path: '/dashboard/manager' },
-    { id: 'store', label: 'My Store', icon: <Store className="h-4 w-4" />, path: '/dashboard/manager?tab=store' },
-    { id: 'add-product', label: 'Add Product', icon: <PlusSquare className="h-4 w-4" />, path: '/dashboard/manager?tab=add-product' },
-    { id: 'orders', label: 'Manage Orders', icon: <Package className="h-4 w-4" />, path: '/dashboard/manager?tab=orders' },
-    { id: 'profile', label: 'Manager Profile', icon: <User className="h-4 w-4" />, path: '/dashboard/manager?tab=profile' },
+    {
+      id: 'overview',
+      label: 'Overview',
+      icon: <LayoutDashboard className="h-4 w-4" />,
+      path: '/dashboard/manager',
+    },
+    {
+      id: 'store',
+      label: 'My Store',
+      icon: <Store className="h-4 w-4" />,
+      path: '/dashboard/manager?tab=store',
+    },
+    {
+      id: 'add-product',
+      label: 'Add Product',
+      icon: <PlusSquare className="h-4 w-4" />,
+      path: '/dashboard/manager?tab=add-product',
+    },
+    {
+      id: 'orders',
+      label: 'Manage Orders',
+      icon: <Package className="h-4 w-4" />,
+      path: '/dashboard/manager?tab=orders',
+    },
+    {
+      id: 'profile',
+      label: 'Manager Profile',
+      icon: <User className="h-4 w-4" />,
+      path: '/dashboard/manager?tab=profile',
+    },
   ],
   customer: [
-    { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" />, path: '/dashboard/customer' },
+    {
+      id: 'overview',
+      label: 'Overview',
+      icon: <LayoutDashboard className="h-4 w-4" />,
+      path: '/dashboard/customer',
+    },
     { id: 'cart', label: 'My Cart', icon: <ShoppingCart className="h-4 w-4" />, path: '/cart' },
     { id: 'wishlist', label: 'Wishlist', icon: <Heart className="h-4 w-4" />, path: '/wishlist' },
-    { id: 'orders', label: 'My Orders', icon: <Package className="h-4 w-4" />, path: '/dashboard/customer?tab=orders' },
-    { id: 'profile', label: 'Profile', icon: <User className="h-4 w-4" />, path: '/dashboard/customer?tab=profile' },
+    {
+      id: 'orders',
+      label: 'My Orders',
+      icon: <Package className="h-4 w-4" />,
+      path: '/dashboard/customer?tab=orders',
+    },
+    {
+      id: 'profile',
+      label: 'Profile',
+      icon: <User className="h-4 w-4" />,
+      path: '/dashboard/customer?tab=profile',
+    },
   ],
 };
 
@@ -62,6 +147,7 @@ export function DashboardLayout({ roleOverride }: { roleOverride?: UserRole }) {
   const cartCount = useCartStore((state) =>
     state.items.reduce((sum, item) => sum + item.quantity, 0),
   );
+  const clearCart = useCartStore((state) => state.clearCart);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const activeRole: UserRole = roleOverride || user?.role || 'customer';
@@ -87,6 +173,7 @@ export function DashboardLayout({ roleOverride }: { roleOverride?: UserRole }) {
       // Clear local auth state even if API is unreachable
     }
     clearAuth();
+    clearCart();
     notify.info('Signed out', 'You have been logged out of GreenBasket.');
     navigate('/');
   };

@@ -10,16 +10,12 @@ const buttonVariants = cva(
       variant: {
         primary:
           'bg-forest text-white shadow-[var(--shadow-soft)] hover:bg-deep-green hover:shadow-[var(--shadow-card)]',
-        secondary:
-          'bg-forest-50 text-deep-green border border-forest-100 hover:bg-forest-100/80',
-        lime:
-          'bg-fresh-lime text-deep-green shadow-[var(--shadow-soft)] hover:brightness-95 hover:shadow-[var(--shadow-card)]',
+        secondary: 'bg-forest-50 text-deep-green border border-forest-100 hover:bg-forest-100/80',
+        lime: 'bg-fresh-lime text-deep-green shadow-[var(--shadow-soft)] hover:brightness-95 hover:shadow-[var(--shadow-card)]',
         outline:
           'bg-white text-ink border border-border-strong hover:border-forest hover:text-forest hover:bg-forest-50/40',
-        ghost:
-          'bg-transparent text-ink hover:bg-forest-50 hover:text-forest',
-        destructive:
-          'bg-danger text-white shadow-[var(--shadow-soft)] hover:brightness-95',
+        ghost: 'bg-transparent text-ink hover:bg-forest-50 hover:text-forest',
+        destructive: 'bg-danger text-white shadow-[var(--shadow-soft)] hover:brightness-95',
       },
       size: {
         sm: 'h-9 px-3.5 text-sm rounded-[var(--radius-sm)]',
@@ -37,8 +33,7 @@ const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
+  extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   isLoading?: boolean;
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
@@ -46,7 +41,17 @@ export interface ButtonProps
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { className, variant, size, isLoading = false, leftIcon, rightIcon, children, disabled, ...props },
+    {
+      className,
+      variant,
+      size,
+      isLoading = false,
+      leftIcon,
+      rightIcon,
+      children,
+      disabled,
+      ...props
+    },
     ref,
   ) => {
     return (

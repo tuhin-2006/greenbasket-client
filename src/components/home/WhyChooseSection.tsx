@@ -39,7 +39,8 @@ export function WhyChooseSection() {
           Why choose GreenBasket?
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-muted-ink sm:text-base">
-          Designed around real household shopping — combining fresh local supply, clear pricing, and dependable delivery.
+          Designed around real household shopping — combining fresh local supply, clear pricing, and
+          dependable delivery.
         </p>
       </FadeInUp>
 
@@ -53,9 +54,7 @@ export function WhyChooseSection() {
               <h3 className="mt-5 font-[var(--font-display)] text-lg font-bold text-ink">
                 {benefit.title}
               </h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-ink">
-                {benefit.description}
-              </p>
+              <p className="mt-2 text-sm leading-relaxed text-muted-ink">{benefit.description}</p>
             </Card>
           </StaggerItem>
         ))}

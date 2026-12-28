@@ -111,7 +111,11 @@ export function ProfileManager({ showAddresses = false }: { showAddresses?: bool
       <Card className="p-6">
         <div className="mb-5 flex items-center gap-3">
           {user?.avatarUrl ? (
-            <img src={user.avatarUrl} alt={user.name} className="h-12 w-12 rounded-full object-cover" />
+            <img
+              src={user.avatarUrl}
+              alt={user.name}
+              className="h-12 w-12 rounded-full object-cover"
+            />
           ) : (
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-forest text-fresh-lime">
               <User className="h-6 w-6" />
@@ -121,15 +125,29 @@ export function ProfileManager({ showAddresses = false }: { showAddresses?: bool
             <p className="font-[var(--font-display)] text-base font-bold text-ink">{user?.name}</p>
             <div className="flex items-center gap-2">
               <p className="text-xs text-muted-ink">{user?.email}</p>
-              <Badge variant="soft" className="capitalize">{user?.role}</Badge>
+              <Badge variant="soft" className="capitalize">
+                {user?.role}
+              </Badge>
             </div>
           </div>
         </div>
         <div className="space-y-4">
           <Input label="Full Name" value={name} onChange={(e) => setName(e.target.value)} />
-          <Input label="Contact Number" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+880 1700-000000" />
-          <Input label="Profile Photo URL" value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)} placeholder="https://..." />
-          <Button isLoading={savingProfile} onClick={handleSaveProfile}>Save Profile</Button>
+          <Input
+            label="Contact Number"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="+880 1700-000000"
+          />
+          <Input
+            label="Profile Photo URL"
+            value={avatarUrl}
+            onChange={(e) => setAvatarUrl(e.target.value)}
+            placeholder="https://..."
+          />
+          <Button isLoading={savingProfile} onClick={handleSaveProfile}>
+            Save Profile
+          </Button>
         </div>
       </Card>
 
@@ -142,9 +160,22 @@ export function ProfileManager({ showAddresses = false }: { showAddresses?: bool
           <h2 className="font-[var(--font-display)] text-lg font-bold text-ink">Change Password</h2>
         </div>
         <div className="space-y-4">
-          <Input label="Current Password" type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
-          <Input label="New Password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} helperText="Min 6 chars with uppercase and lowercase letters." />
-          <Button variant="outline" isLoading={savingPassword} onClick={handleChangePassword}>Update Password</Button>
+          <Input
+            label="Current Password"
+            type="password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+          />
+          <Input
+            label="New Password"
+            type="password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            helperText="Min 6 chars with uppercase and lowercase letters."
+          />
+          <Button variant="outline" isLoading={savingPassword} onClick={handleChangePassword}>
+            Update Password
+          </Button>
         </div>
       </Card>
 
@@ -155,32 +186,69 @@ export function ProfileManager({ showAddresses = false }: { showAddresses?: bool
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-forest-50 text-forest">
               <MapPin className="h-4.5 w-4.5" />
             </span>
-            <h2 className="font-[var(--font-display)] text-lg font-bold text-ink">Saved Delivery Addresses</h2>
+            <h2 className="font-[var(--font-display)] text-lg font-bold text-ink">
+              Saved Delivery Addresses
+            </h2>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Input placeholder="Full name" value={newAddr.fullName} onChange={(e) => setNewAddr({ ...newAddr, fullName: e.target.value })} />
-            <Input placeholder="Contact number" value={newAddr.phone} onChange={(e) => setNewAddr({ ...newAddr, phone: e.target.value })} />
-            <Input placeholder="Street address" value={newAddr.streetAddress} onChange={(e) => setNewAddr({ ...newAddr, streetAddress: e.target.value })} />
+            <Input
+              placeholder="Full name"
+              value={newAddr.fullName}
+              onChange={(e) => setNewAddr({ ...newAddr, fullName: e.target.value })}
+            />
+            <Input
+              placeholder="Contact number"
+              value={newAddr.phone}
+              onChange={(e) => setNewAddr({ ...newAddr, phone: e.target.value })}
+            />
+            <Input
+              placeholder="Street address"
+              value={newAddr.streetAddress}
+              onChange={(e) => setNewAddr({ ...newAddr, streetAddress: e.target.value })}
+            />
             <div className="flex gap-2">
-              <Input placeholder="City" value={newAddr.city} onChange={(e) => setNewAddr({ ...newAddr, city: e.target.value })} />
-              <Button isLoading={addingAddr} onClick={handleAddAddress} leftIcon={<Plus className="h-4 w-4" />}>Add</Button>
+              <Input
+                placeholder="City"
+                value={newAddr.city}
+                onChange={(e) => setNewAddr({ ...newAddr, city: e.target.value })}
+              />
+              <Button
+                isLoading={addingAddr}
+                onClick={handleAddAddress}
+                leftIcon={<Plus className="h-4 w-4" />}
+              >
+                Add
+              </Button>
             </div>
           </div>
 
           <div className="mt-5">
             {!addressesQuery.data?.length ? (
-              <EmptyState title="No saved addresses" description="Add a delivery address for faster checkout." />
+              <EmptyState
+                title="No saved addresses"
+                description="Add a delivery address for faster checkout."
+              />
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {addressesQuery.data.map((a) => (
-                  <div key={a._id} className="flex items-start justify-between rounded-[var(--radius-md)] border border-border-subtle bg-warm-cream/60 p-4">
+                  <div
+                    key={a._id}
+                    className="flex items-start justify-between rounded-[var(--radius-md)] border border-border-subtle bg-warm-cream/60 p-4"
+                  >
                     <div className="text-sm">
                       <p className="font-bold text-ink">{a.fullName}</p>
                       <p className="text-xs text-muted-ink">{a.phone}</p>
-                      <p className="mt-1 text-xs text-ink/80">{a.streetAddress}, {a.city}</p>
+                      <p className="mt-1 text-xs text-ink/80">
+                        {a.streetAddress}, {a.city}
+                      </p>
                     </div>
-                    <button type="button" onClick={() => handleDeleteAddress(a._id)} aria-label="Delete address" className="rounded p-1.5 text-muted-ink hover:bg-danger-soft hover:text-danger cursor-pointer">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteAddress(a._id)}
+                      aria-label="Delete address"
+                      className="rounded p-1.5 text-muted-ink hover:bg-danger-soft hover:text-danger cursor-pointer"
+                    >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>

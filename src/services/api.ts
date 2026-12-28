@@ -22,11 +22,24 @@ api.interceptors.request.use((config) => {
 });
 
 let isRefreshing = false;
+let pendingQueue: Array<{
+  resolve: (token: string | null) => void;
+  reject: (err: unknown) => void;
+}> = [];
+
+function flushPendingQueue(error: unknown, token: string | null) {
+  pendingQueue.forEach(({ resolve, reject }) => {
+    if (error) reject(error);
+    else resolve(token);
+  });
+  pendingQueue = [];
+}
 
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+    const original = error.config as
+      (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
     const url = original?.url || '';
 
     const shouldSkipRefresh =
@@ -38,7 +51,19 @@ api.interceptors.response.use(
       url.includes('/auth/google') ||
       url.includes('/auth/logout');
 
-    if (error.response?.status === 401 && !shouldSkipRefresh && !isRefreshing) {
+    if (error.response?.status === 401 && !shouldSkipRefresh) {
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          pendingQueue.push({
+            resolve: (token) => {
+              if (token) original.headers.Authorization = `Bearer ${token}`;
+              resolve(api(original));
+            },
+            reject,
+          });
+        });
+      }
+
       original._retry = true;
       isRefreshing = true;
       try {
@@ -47,27 +72,27 @@ api.interceptors.response.use(
           '/auth/refresh',
           storedRefresh ? { refreshToken: storedRefresh } : {},
         );
-        if (refreshRes.data?.accessToken) {
+        const newAccessToken = refreshRes.data?.accessToken ?? null;
+        if (newAccessToken) {
           const currentUser = useAuthStore.getState().user;
           if (currentUser) {
             useAuthStore
               .getState()
-              .setAuth(
-                currentUser,
-                refreshRes.data.accessToken,
-                refreshRes.data.refreshToken ?? storedRefresh,
-              );
+              .setAuth(currentUser, newAccessToken, refreshRes.data.refreshToken ?? storedRefresh);
           } else {
             useAuthStore.setState({
-              accessToken: refreshRes.data.accessToken,
+              accessToken: newAccessToken,
               refreshToken: refreshRes.data.refreshToken ?? storedRefresh,
             });
           }
         }
         isRefreshing = false;
+        flushPendingQueue(null, newAccessToken);
         return api(original);
-      } catch {
+      } catch (refreshError) {
         isRefreshing = false;
+        useAuthStore.getState().clearAuth();
+        flushPendingQueue(refreshError, null);
         return Promise.reject(error);
       }
     }

@@ -27,6 +27,7 @@ export function Navbar() {
   const cartCount = useCartStore((state) =>
     state.items.reduce((sum, item) => sum + item.quantity, 0),
   );
+  const clearCart = useCartStore((state) => state.clearCart);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -59,6 +60,7 @@ export function Navbar() {
       // Clear local auth state even if API is unreachable
     }
     clearAuth();
+    clearCart();
     setMobileOpen(false);
     notify.info('Signed out', 'You have been logged out of GreenBasket.');
     navigate('/');
@@ -225,7 +227,12 @@ export function Navbar() {
       {/* Responsive Mobile Drawer */}
       <AnimatePresence>
         {mobileOpen && (
-          <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Mobile menu">
+          <div
+            className="fixed inset-0 z-50 md:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile menu"
+          >
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

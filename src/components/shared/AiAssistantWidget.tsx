@@ -1,16 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import {
-  Bot,
-  Eye,
-  Send,
-  ShoppingCart,
-  Sparkles,
-  Store,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { Bot, Eye, Send, ShoppingCart, Sparkles, Store, Trash2, X } from 'lucide-react';
 import { Badge, Button } from '@/components/ui';
 import { gbEase } from '@/constants/motion';
 import { api, getApiErrorMessage } from '@/services/api';
@@ -124,8 +115,7 @@ export function AiAssistantWidget() {
 
   const handleAddRecommended = (p: AiRecommendedProduct) => {
     if (!p.isAvailable || p.stock <= 0) return;
-    const effectivePrice =
-      p.discountPrice && p.discountPrice < p.price ? p.discountPrice : p.price;
+    const effectivePrice = p.discountPrice && p.discountPrice < p.price ? p.discountPrice : p.price;
     addItem({
       productId: p._id,
       name: p.name,
@@ -133,6 +123,7 @@ export function AiAssistantWidget() {
       unit: p.unit,
       price: effectivePrice,
       image: p.image,
+      stock: p.stock,
     });
     notify.success('Added to basket', `${p.name} added to your cart.`);
   };
@@ -245,7 +236,10 @@ export function AiAssistantWidget() {
                                 <span className="font-[var(--font-display)] text-xs font-extrabold text-deep-green">
                                   ${effectivePrice.toFixed(2)}
                                 </span>
-                                <Badge variant={p.isAvailable ? 'success' : 'danger'} className="px-1.5 py-0 text-[10px]">
+                                <Badge
+                                  variant={p.isAvailable ? 'success' : 'danger'}
+                                  className="px-1.5 py-0 text-[10px]"
+                                >
                                   {p.isAvailable ? 'In Stock' : 'Out'}
                                 </Badge>
                               </div>
@@ -307,7 +301,10 @@ export function AiAssistantWidget() {
             </div>
 
             {/* Composer */}
-            <form onSubmit={handleSubmit} className="flex items-center gap-2 border-t border-border-subtle bg-white p-3">
+            <form
+              onSubmit={handleSubmit}
+              className="flex items-center gap-2 border-t border-border-subtle bg-white p-3"
+            >
               <input
                 type="text"
                 value={input}

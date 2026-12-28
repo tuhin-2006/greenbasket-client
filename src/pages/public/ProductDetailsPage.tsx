@@ -125,7 +125,8 @@ export default function ProductDetailsPage() {
   const remainingStock = Math.max(0, product.stock - quantityInCart);
 
   const handleDecrease = () => setQuantity((prev) => Math.max(1, prev - 1));
-  const handleIncrease = () => setQuantity((prev) => Math.min(Math.max(1, remainingStock), prev + 1));
+  const handleIncrease = () =>
+    setQuantity((prev) => Math.min(Math.max(1, remainingStock), prev + 1));
 
   const handleAddToCart = () => {
     if (!inStock) return;
@@ -145,6 +146,7 @@ export default function ProductDetailsPage() {
         unit: product.unit,
         price: effectivePrice,
         image: product.image,
+        stock: product.stock,
       },
       qtyToAdd,
     );
@@ -158,7 +160,10 @@ export default function ProductDetailsPage() {
         items={[
           { label: 'Home', href: '/' },
           { label: 'Shop', href: '/shop' },
-          { label: product.category, href: `/shop?category=${encodeURIComponent(product.category)}` },
+          {
+            label: product.category,
+            href: `/shop?category=${encodeURIComponent(product.category)}`,
+          },
           { label: product.name },
         ]}
       />
@@ -250,7 +255,8 @@ export default function ProductDetailsPage() {
 
           {/* Description */}
           <p className="mt-5 text-sm leading-relaxed text-ink/85 sm:text-base">
-            {product.description || 'Fresh, quality-checked grocery product sourced from our partner store.'}
+            {product.description ||
+              'Fresh, quality-checked grocery product sourced from our partner store.'}
           </p>
 
           {/* Store Card */}

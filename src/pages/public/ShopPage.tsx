@@ -23,7 +23,7 @@ import {
   Select,
 } from '@/components/ui';
 import { GROCERY_CATEGORIES, SORT_OPTIONS } from '@/constants/catalog';
-import { usePopularStores, useShopProducts } from '@/hooks/useCatalog';
+import { useCategories, usePopularStores, useShopProducts } from '@/hooks/useCatalog';
 import { getApiErrorMessage } from '@/services/api';
 import type { ProductQueryParams } from '@/types';
 
@@ -108,6 +108,7 @@ export default function ShopPage() {
   }, [searchInput, setSearchParams]);
 
   const { data: stores } = usePopularStores();
+  const { data: dynamicCategories } = useCategories();
   const { data, isLoading, isError, error, refetch, isFetching } = useShopProducts({
     search: urlSearch,
     category,
@@ -158,9 +159,13 @@ export default function ShopPage() {
     ...(stores || []).map((s) => ({ label: s.name, value: s.name })),
   ];
 
+  const categoryNames = dynamicCategories?.length
+    ? dynamicCategories.map((c) => c.name)
+    : [...GROCERY_CATEGORIES];
+
   const categoryOptions = [
     { label: 'All Categories', value: '' },
-    ...GROCERY_CATEGORIES.map((c) => ({ label: c, value: c })),
+    ...categoryNames.map((c) => ({ label: c, value: c })),
   ];
 
   const filterPanel = (
@@ -264,11 +269,16 @@ export default function ShopPage() {
               Fresh Grocery Shop
             </h1>
             <p className="mt-1.5 text-sm text-muted-ink">
-              Search, compare prices across local stores, and filter by category, discounts, or availability.
+              Search, compare prices across local stores, and filter by category, discounts, or
+              availability.
             </p>
           </div>
           <p className="text-sm font-medium text-muted-ink">
-            {isLoading ? 'Loading products...' : isError ? 'Catalog offline' : `${total} products found`}
+            {isLoading
+              ? 'Loading products...'
+              : isError
+                ? 'Catalog offline'
+                : `${total} products found`}
           </p>
         </div>
       </div>

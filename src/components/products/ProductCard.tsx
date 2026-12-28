@@ -45,6 +45,7 @@ export function ProductCard({ product }: ProductCardProps) {
       unit: product.unit,
       price: effectivePrice,
       image: product.image,
+      stock: product.stock,
     });
     notify.success('Added to basket', `${product.name} (${product.unit}) added to your cart.`);
   };

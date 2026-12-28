@@ -41,7 +41,10 @@ export function PopularStoresSection() {
         {isLoading ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, idx) => (
-              <div key={idx} className="rounded-[var(--radius-lg)] border border-border-subtle bg-white p-5">
+              <div
+                key={idx}
+                className="rounded-[var(--radius-lg)] border border-border-subtle bg-white p-5"
+              >
                 <Skeleton className="h-12 w-12 rounded-xl" />
                 <Skeleton className="mt-4 h-5 w-2/3" />
                 <Skeleton className="mt-2 h-3.5 w-full" />
@@ -77,7 +80,10 @@ export function PopularStoresSection() {
             {stores.map((store) => (
               <StaggerItem key={store._id}>
                 <HoverLift className="h-full">
-                  <Link to={`/shop?store=${encodeURIComponent(store.name)}`} className="block h-full">
+                  <Link
+                    to={`/shop?store=${encodeURIComponent(store.name)}`}
+                    className="block h-full"
+                  >
                     <Card interactive className="flex h-full flex-col p-5">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-forest-50 text-forest">

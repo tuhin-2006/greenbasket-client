@@ -37,7 +37,8 @@ export function FreshnessPromiseSection() {
               </h2>
               <p className="mt-4 text-sm leading-relaxed text-white/78 sm:text-base">
                 Great meals start with fresh ingredients. Our partner stores inspect produce daily
-                and pack delicate greens separately from heavy pantry items so everything arrives crisp.
+                and pack delicate greens separately from heavy pantry items so everything arrives
+                crisp.
               </p>
 
               <ul className="mt-6 space-y-2.5">

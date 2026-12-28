@@ -18,6 +18,7 @@ export interface CartItem {
   price: number;
   image: string;
   quantity: number;
+  stock?: number;
 }
 
 export interface Product {
@@ -70,4 +71,3 @@ export interface StoreSummary {
   productCount?: number;
   rating?: number;
 }
-

@@ -112,10 +112,34 @@ const SIDEBAR_ITEMS: SidebarNavItem[] = [
 ];
 
 const SAMPLE_ORDERS = [
-  { id: '#GB-1042', customer: 'Nadia Rahman', total: '$48.60', status: 'Delivered', variant: 'success' as const },
-  { id: '#GB-1043', customer: 'Tariq Hasan', total: '$32.40', status: 'Processing', variant: 'info' as const },
-  { id: '#GB-1044', customer: 'Sadia Islam', total: '$19.80', status: 'Pending', variant: 'warning' as const },
-  { id: '#GB-1045', customer: 'Arif Chowdhury', total: '$64.10', status: 'Cancelled', variant: 'danger' as const },
+  {
+    id: '#GB-1042',
+    customer: 'Nadia Rahman',
+    total: '$48.60',
+    status: 'Delivered',
+    variant: 'success' as const,
+  },
+  {
+    id: '#GB-1043',
+    customer: 'Tariq Hasan',
+    total: '$32.40',
+    status: 'Processing',
+    variant: 'info' as const,
+  },
+  {
+    id: '#GB-1044',
+    customer: 'Sadia Islam',
+    total: '$19.80',
+    status: 'Pending',
+    variant: 'warning' as const,
+  },
+  {
+    id: '#GB-1045',
+    customer: 'Arif Chowdhury',
+    total: '$64.10',
+    status: 'Cancelled',
+    variant: 'danger' as const,
+  },
 ];
 
 export default function DesignSystemPage() {
@@ -150,7 +174,9 @@ export default function DesignSystemPage() {
               variant="ghost"
               size="icon"
               aria-label="Notifications"
-              onClick={() => notify.info('Fresh restock', 'Organic produce just arrived at Green Valley Market.')}
+              onClick={() =>
+                notify.info('Fresh restock', 'Organic produce just arrived at Green Valley Market.')
+              }
             >
               <Bell className="h-4.5 w-4.5" />
             </Button>
@@ -162,9 +188,23 @@ export default function DesignSystemPage() {
                 </Button>
               }
               items={[
-                { label: 'Profile Settings', icon: <Settings className="h-4 w-4" />, onClick: () => notify.info('Profile clicked') },
-                { label: 'My Orders', icon: <Package className="h-4 w-4" />, onClick: () => notify.info('Orders clicked') },
-                { label: 'Sign Out', icon: <LogOut className="h-4 w-4" />, danger: true, dividerAbove: true, onClick: () => notify.warning('Signed out (demo)') },
+                {
+                  label: 'Profile Settings',
+                  icon: <Settings className="h-4 w-4" />,
+                  onClick: () => notify.info('Profile clicked'),
+                },
+                {
+                  label: 'My Orders',
+                  icon: <Package className="h-4 w-4" />,
+                  onClick: () => notify.info('Orders clicked'),
+                },
+                {
+                  label: 'Sign Out',
+                  icon: <LogOut className="h-4 w-4" />,
+                  danger: true,
+                  dividerAbove: true,
+                  onClick: () => notify.warning('Signed out (demo)'),
+                },
               ]}
             />
           </div>
@@ -234,7 +274,8 @@ export default function DesignSystemPage() {
             ]}
           />
           <p className="text-xs font-medium text-muted-ink">
-            Reduced-motion respected via <code className="rounded bg-cream-dark px-1.5 py-0.5 text-ink">MotionConfig</code>
+            Reduced-motion respected via{' '}
+            <code className="rounded bg-cream-dark px-1.5 py-0.5 text-ink">MotionConfig</code>
           </p>
         </div>
 
@@ -244,7 +285,8 @@ export default function DesignSystemPage() {
             <div>
               <h2 className="text-2xl font-bold text-ink">Color Palette</h2>
               <p className="mt-1 text-sm text-muted-ink">
-                Accessible contrast ratios across warm cream backgrounds, white surfaces, and deep green accents.
+                Accessible contrast ratios across warm cream backgrounds, white surfaces, and deep
+                green accents.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
@@ -273,7 +315,8 @@ export default function DesignSystemPage() {
             <div>
               <h2 className="text-2xl font-bold text-ink">Typography</h2>
               <p className="mt-1 text-sm text-muted-ink">
-                Display headings in <strong>Manrope</strong> paired with readable body copy in <strong>DM Sans</strong>.
+                Display headings in <strong>Manrope</strong> paired with readable body copy in{' '}
+                <strong>DM Sans</strong>.
               </p>
             </div>
             <Card>
@@ -314,7 +357,9 @@ export default function DesignSystemPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Buttons</CardTitle>
-                <CardDescription>Consistent heights, tactile hover lift, loading &amp; icon slots.</CardDescription>
+                <CardDescription>
+                  Consistent heights, tactile hover lift, loading &amp; icon slots.
+                </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-wrap items-center gap-3">
                 <Button variant="primary">Primary</Button>
@@ -333,7 +378,9 @@ export default function DesignSystemPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Badges</CardTitle>
-                <CardDescription>Used for discounts, availability, categories, and order statuses.</CardDescription>
+                <CardDescription>
+                  Used for discounts, availability, categories, and order statuses.
+                </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-wrap items-center gap-2.5">
                 <Badge variant="primary">In Stock</Badge>
@@ -399,11 +446,7 @@ export default function DesignSystemPage() {
                 Uniform height, crisp imagery, hover lift motion, and shimmer loading states.
               </p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowSkeletons((prev) => !prev)}
-            >
+            <Button variant="outline" size="sm" onClick={() => setShowSkeletons((prev) => !prev)}>
               {showSkeletons ? 'Show Loaded Cards' : 'Preview Skeletons'}
             </Button>
           </div>
@@ -477,9 +520,12 @@ export default function DesignSystemPage() {
           <section className="space-y-5">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-2xl font-bold text-ink">Dashboard Sidebar, Table &amp; Pagination</h2>
+                <h2 className="text-2xl font-bold text-ink">
+                  Dashboard Sidebar, Table &amp; Pagination
+                </h2>
                 <p className="mt-1 text-sm text-muted-ink">
-                  Full-width responsive layout patterns ready for Admin, Manager, and Customer dashboards.
+                  Full-width responsive layout patterns ready for Admin, Manager, and Customer
+                  dashboards.
                 </p>
               </div>
               <Button
@@ -528,7 +574,9 @@ export default function DesignSystemPage() {
                     <div className="grid gap-4 sm:grid-cols-2">
                       <Card className="p-5">
                         <div className="flex items-center justify-between">
-                          <span className="text-sm font-medium text-muted-ink">Monthly Revenue</span>
+                          <span className="text-sm font-medium text-muted-ink">
+                            Monthly Revenue
+                          </span>
                           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-forest-50 text-forest">
                             <TrendingUp className="h-4.5 w-4.5" />
                           </span>
@@ -606,7 +654,9 @@ export default function DesignSystemPage() {
                 <Button
                   size="pill"
                   leftIcon={<ShoppingBasket className="h-4 w-4" />}
-                  onClick={() => notify.info('Browse Shop', 'Navigating to shop page in the next phase.')}
+                  onClick={() =>
+                    notify.info('Browse Shop', 'Navigating to shop page in the next phase.')
+                  }
                 >
                   Start Shopping
                 </Button>

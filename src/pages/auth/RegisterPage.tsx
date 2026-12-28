@@ -112,7 +112,8 @@ export default function RegisterPage() {
               {...register('storeName')}
             />
             <p className="text-xs text-deep-green/85">
-              For security, Store Manager accounts remain <strong>pending</strong> until approved by an administrator.
+              For security, Store Manager accounts remain <strong>pending</strong> until approved by
+              an administrator.
             </p>
           </div>
         )}
@@ -170,7 +171,10 @@ export default function RegisterPage() {
 
       <p className="mt-6 text-center text-sm text-muted-ink">
         Already have an account?{' '}
-        <Link to="/login" className="font-semibold text-forest hover:text-deep-green hover:underline">
+        <Link
+          to="/login"
+          className="font-semibold text-forest hover:text-deep-green hover:underline"
+        >
           Sign in
         </Link>
       </p>

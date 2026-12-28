@@ -65,7 +65,11 @@ export default function CheckoutPage() {
   }, [items]);
 
   const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-  const deliveryCharge = subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
+  // Match backend rule: free delivery threshold ($40) applies per store order
+  const deliveryCharge = groupedByStore.reduce((sum, [, storeItems]) => {
+    const storeSubtotal = storeItems.reduce((acc, i) => acc + i.price * i.quantity, 0);
+    return sum + (storeSubtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE);
+  }, 0);
   const couponDiscount = appliedCoupon ? Math.min(appliedCoupon.discountAmount, subtotal) : 0;
   const total = Math.max(0, subtotal - couponDiscount) + deliveryCharge;
 
@@ -80,7 +84,10 @@ export default function CheckoutPage() {
         data: { code: string; discountAmount: number };
       }>('/coupons/validate', { code, subtotal });
       setAppliedCoupon({ code: data.data.code, discountAmount: data.data.discountAmount });
-      notify.success('Coupon applied!', `${data.data.code} saved you $${data.data.discountAmount.toFixed(2)}.`);
+      notify.success(
+        'Coupon applied!',
+        `${data.data.code} saved you $${data.data.discountAmount.toFixed(2)}.`,
+      );
     } catch (error) {
       setAppliedCoupon(null);
       notify.error('Invalid coupon', getApiErrorMessage(error));
@@ -172,7 +179,11 @@ export default function CheckoutPage() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="mt-8 grid gap-8 lg:grid-cols-12" noValidate>
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="mt-8 grid gap-8 lg:grid-cols-12"
+        noValidate
+      >
         {/* Left: Delivery & Payment */}
         <div className="space-y-6 lg:col-span-7">
           <Card className="p-6">
@@ -281,7 +292,8 @@ export default function CheckoutPage() {
 
             {groupedByStore.length > 1 && (
               <p className="mt-2 text-xs text-muted-ink">
-                Your basket contains items from multiple stores — separate store orders will be created automatically.
+                Your basket contains items from multiple stores — separate store orders will be
+                created automatically.
               </p>
             )}
 

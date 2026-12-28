@@ -81,7 +81,9 @@ export function Dropdown({ trigger, items, align = 'right', className }: Dropdow
                       : 'text-ink hover:bg-forest-50 hover:text-forest',
                   )}
                 >
-                  {item.icon && <span className="flex h-4 w-4 items-center justify-center">{item.icon}</span>}
+                  {item.icon && (
+                    <span className="flex h-4 w-4 items-center justify-center">{item.icon}</span>
+                  )}
                   {item.label}
                 </button>
               </div>

@@ -1,5 +1,13 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, FileText, HelpCircle, RefreshCcw, Shield, Truck } from 'lucide-react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  FileText,
+  HelpCircle,
+  RefreshCcw,
+  Shield,
+  Truck,
+} from 'lucide-react';
 import { Breadcrumbs, Button, Card } from '@/components/ui';
 
 export type InfoPageTopic = 'help' | 'delivery' | 'returns' | 'privacy' | 'terms';
@@ -14,7 +22,8 @@ interface TopicContent {
 const TOPICS: Record<InfoPageTopic, TopicContent> = {
   help: {
     title: 'Help Center',
-    subtitle: 'Quick answers for ordering fresh groceries, managing accounts, and tracking deliveries.',
+    subtitle:
+      'Quick answers for ordering fresh groceries, managing accounts, and tracking deliveries.',
     icon: HelpCircle,
     sections: [
       {
@@ -34,7 +43,8 @@ const TOPICS: Record<InfoPageTopic, TopicContent> = {
   },
   delivery: {
     title: 'Delivery Information',
-    subtitle: 'Clear fees, doorstep handling, and real-time order status tracking across local stores.',
+    subtitle:
+      'Clear fees, doorstep handling, and real-time order status tracking across local stores.',
     icon: Truck,
     sections: [
       {
@@ -44,7 +54,14 @@ const TOPICS: Record<InfoPageTopic, TopicContent> = {
       {
         heading: 'Order Progress Stages',
         body: 'Store Managers update your order live so you always know when your groceries are on the way.',
-        points: ['Pending', 'Confirmed', 'Processing', 'Ready for Delivery', 'Out for Delivery', 'Delivered'],
+        points: [
+          'Pending',
+          'Confirmed',
+          'Processing',
+          'Ready for Delivery',
+          'Out for Delivery',
+          'Delivered',
+        ],
       },
     ],
   },

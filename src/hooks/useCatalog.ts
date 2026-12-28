@@ -1,11 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/services/api';
-import type {
-  PaginatedProductsResponse,
-  Product,
-  ProductQueryParams,
-  StoreSummary,
-} from '@/types';
+import type { PaginatedProductsResponse, Product, ProductQueryParams, StoreSummary } from '@/types';
 
 interface ListResponse<T> {
   success?: boolean;
@@ -147,6 +142,28 @@ export function usePopularStores() {
       const { data } = await api.get<ListResponse<StoreSummary> | StoreSummary[]>('/stores', {
         params: { limit: 20 },
       });
+      return extractList(data);
+    },
+    retry: 0,
+    staleTime: 60_000,
+  });
+}
+
+export interface CategorySummary {
+  _id: string;
+  name: string;
+  slug: string;
+  image?: string;
+  isActive?: boolean;
+}
+
+export function useCategories() {
+  return useQuery({
+    queryKey: ['categories'],
+    queryFn: async () => {
+      const { data } = await api.get<ListResponse<CategorySummary> | CategorySummary[]>(
+        '/categories',
+      );
       return extractList(data);
     },
     retry: 0,

@@ -33,7 +33,8 @@ export function TestimonialsSection() {
           Designed for happy kitchens
         </h2>
         <p className="mt-2 max-w-lg text-sm text-muted-ink">
-          Placeholder stories illustrating the customer experience. Verified reviews from real orders will appear here after launch.
+          Placeholder stories illustrating the customer experience. Verified reviews from real
+          orders will appear here after launch.
         </p>
       </FadeInUp>
 
@@ -43,16 +44,17 @@ export function TestimonialsSection() {
             <Card className="flex h-full flex-col justify-between p-6">
               <div>
                 <div className="flex items-center justify-between">
-                  <div className="flex gap-0.5 text-forest" aria-label="Illustrative 5-star preview">
+                  <div
+                    className="flex gap-0.5 text-forest"
+                    aria-label="Illustrative 5-star preview"
+                  >
                     {Array.from({ length: 5 }).map((_, i) => (
                       <Star key={i} className="h-4 w-4 fill-fresh-lime text-forest" />
                     ))}
                   </div>
                   <Quote className="h-5 w-5 text-forest/20" />
                 </div>
-                <p className="mt-4 text-sm leading-relaxed text-ink">
-                  &ldquo;{item.quote}&rdquo;
-                </p>
+                <p className="mt-4 text-sm leading-relaxed text-ink">&ldquo;{item.quote}&rdquo;</p>
               </div>
               <div className="mt-6 border-t border-border-subtle pt-4">
                 <p className="font-[var(--font-display)] text-sm font-bold text-deep-green">

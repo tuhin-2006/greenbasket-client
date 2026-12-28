@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import { Button, Card } from '@/components/ui';
 import { api, getApiErrorMessage } from '@/services/api';
 import { useCartStore } from '@/stores/cartStore';
@@ -15,13 +15,16 @@ export default function PaymentCallbackPage({ outcome }: PaymentCallbackPageProp
   const checkoutGroupId = searchParams.get('checkoutGroupId') || undefined;
   const sessionId = searchParams.get('session_id') || undefined;
   const clearCart = useCartStore((state) => state.clearCart);
+  const hasVerifiedRef = useRef(false);
 
-  const [loading, setLoading] = useState(Boolean(orderId || checkoutGroupId));
+  const hasOrderReference = Boolean(orderId || checkoutGroupId);
+  const [loading, setLoading] = useState(hasOrderReference);
   const [verified, setVerified] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
-    if (!orderId && !checkoutGroupId) return;
+    if (!hasOrderReference || hasVerifiedRef.current) return;
+    hasVerifiedRef.current = true;
     api
       .post('/payments/verify', {
         ...(orderId ? { orderId } : {}),
@@ -39,9 +42,10 @@ export default function PaymentCallbackPage({ outcome }: PaymentCallbackPageProp
         setErrorMessage(getApiErrorMessage(err));
       })
       .finally(() => setLoading(false));
-  }, [orderId, checkoutGroupId, sessionId, outcome, clearCart]);
+  }, [hasOrderReference, orderId, checkoutGroupId, sessionId, outcome, clearCart]);
 
   const isVerifiedSuccess = outcome === 'success' && verified && !errorMessage;
+  const isMissingRef = outcome === 'success' && !hasOrderReference;
 
   return (
     <div className="gb-container flex min-h-[70vh] items-center justify-center py-16">
@@ -50,6 +54,8 @@ export default function PaymentCallbackPage({ outcome }: PaymentCallbackPageProp
           <Loader2 className="mx-auto h-10 w-10 animate-spin text-forest" />
         ) : isVerifiedSuccess ? (
           <CheckCircle2 className="mx-auto h-14 w-14 text-forest" />
+        ) : isMissingRef ? (
+          <AlertCircle className="mx-auto h-14 w-14 text-warning" />
         ) : (
           <XCircle className="mx-auto h-14 w-14 text-danger" />
         )}
@@ -59,19 +65,23 @@ export default function PaymentCallbackPage({ outcome }: PaymentCallbackPageProp
             ? 'Verifying payment...'
             : isVerifiedSuccess
               ? 'Payment Verified!'
-              : outcome === 'cancel'
-                ? 'Payment Cancelled'
-                : errorMessage
-                  ? 'Verification Pending'
-                  : 'Payment Failed'}
+              : isMissingRef
+                ? 'Missing Order Reference'
+                : outcome === 'cancel'
+                  ? 'Payment Cancelled'
+                  : errorMessage
+                    ? 'Verification Pending'
+                    : 'Payment Failed'}
         </h1>
 
         <p className="mt-2 text-sm text-muted-ink">
           {isVerifiedSuccess
             ? 'Stripe confirmed your payment. Your grocery order is confirmed and your cart has been cleared.'
-            : errorMessage
-              ? errorMessage
-              : 'No payment was completed. You can retry payment or check your order history.'}
+            : isMissingRef
+              ? 'No order ID was found in this link. Please check your order history for the latest payment status.'
+              : errorMessage
+                ? errorMessage
+                : 'No payment was completed. You can retry payment or check your order history.'}
         </p>
 
         <div className="mt-7 flex flex-wrap justify-center gap-3">

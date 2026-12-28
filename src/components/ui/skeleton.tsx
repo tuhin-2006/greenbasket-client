@@ -1,7 +1,9 @@
 import { cn } from '@/lib/utils';
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('gb-shimmer rounded-[var(--radius-md)]', className)} aria-hidden="true" />;
+  return (
+    <div className={cn('gb-shimmer rounded-[var(--radius-md)]', className)} aria-hidden="true" />
+  );
 }
 
 export function ProductCardSkeleton() {
@@ -35,7 +37,10 @@ export function StatCardSkeleton() {
 export function TableSkeleton({ rows = 4, cols = 4 }: { rows?: number; cols?: number }) {
   return (
     <div className="overflow-hidden rounded-[var(--radius-lg)] border border-border-subtle bg-white">
-      <div className="grid gap-4 border-b border-border-subtle bg-warm-cream/60 p-4" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+      <div
+        className="grid gap-4 border-b border-border-subtle bg-warm-cream/60 p-4"
+        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+      >
         {Array.from({ length: cols }).map((_, idx) => (
           <Skeleton key={idx} className="h-4 w-20" />
         ))}

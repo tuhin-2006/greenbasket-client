@@ -3,8 +3,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { Bell, CheckCheck, Trash2 } from 'lucide-react';
 import { gbEase } from '@/constants/motion';
-import { api } from '@/services/api';
+import { api, getApiErrorMessage } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
+import { notify } from '@/utils/toast';
 
 interface NotificationRow {
   _id: string;
@@ -45,18 +46,30 @@ export function NotificationBell() {
   const unreadCount = data?.unreadCount || 0;
 
   const markRead = async (id: string) => {
-    await api.patch(`/notifications/${id}/read`);
-    queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    try {
+      await api.patch(`/notifications/${id}/read`);
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    } catch (err) {
+      notify.error('Action failed', getApiErrorMessage(err));
+    }
   };
 
   const markAllRead = async () => {
-    await api.patch('/notifications/read-all');
-    queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    try {
+      await api.patch('/notifications/read-all');
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    } catch (err) {
+      notify.error('Action failed', getApiErrorMessage(err));
+    }
   };
 
   const remove = async (id: string) => {
-    await api.delete(`/notifications/${id}`);
-    queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    try {
+      await api.delete(`/notifications/${id}`);
+      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    } catch (err) {
+      notify.error('Delete failed', getApiErrorMessage(err));
+    }
   };
 
   return (
