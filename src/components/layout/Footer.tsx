@@ -101,10 +101,14 @@ export function Footer() {
   };
 
   return (
-    <footer className="mt-auto bg-deep-green text-white">
-      <div className="gb-container py-14 sm:py-16">
+    <footer className="gb-footer-surface relative mt-auto overflow-hidden text-white">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 left-1/4 h-72 w-72 rounded-full bg-fresh-lime/10 blur-3xl"
+      />
+      <div className="gb-container relative z-10 py-14 sm:py-16">
         {/* Newsletter Band */}
-        <div className="mb-12 flex flex-col justify-between gap-6 rounded-[var(--radius-xl)] border border-white/10 bg-white/[0.06] p-6 sm:p-8 lg:flex-row lg:items-center">
+        <div className="gb-glass-dark mb-12 flex flex-col justify-between gap-6 rounded-[var(--radius-xl)] p-6 sm:p-8 lg:flex-row lg:items-center">
           <div className="max-w-md">
             <h3 className="font-[var(--font-display)] text-xl font-bold text-white sm:text-2xl">
               Fresh offers in your inbox

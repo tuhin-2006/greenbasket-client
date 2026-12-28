@@ -506,7 +506,14 @@ export default function ManagerDashboardPage() {
                     cls: 'bg-lime-soft text-deep-green',
                   },
                 ].map((stat) => (
-                  <Card key={stat.label} className="p-5">
+                  <Card
+                    key={stat.label}
+                    className="group relative overflow-hidden bg-gradient-to-b from-white to-warm-cream/60 p-5 shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-1 hover:ring-forest-200 hover:shadow-[var(--shadow-hover)]"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-forest via-fresh-lime to-forest opacity-0 transition-opacity group-hover:opacity-100"
+                    />
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-muted-ink">{stat.label}</span>
                       <span

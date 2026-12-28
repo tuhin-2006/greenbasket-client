@@ -5,11 +5,11 @@ import { Button } from '@/components/ui';
 export default function NotFoundPage() {
   return (
     <div className="gb-container flex min-h-[70vh] items-center justify-center py-16">
-      <div className="max-w-md text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-forest-50 text-forest">
+      <div className="gb-glass max-w-md rounded-[var(--radius-xl)] p-9 text-center shadow-[var(--shadow-card)]">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-forest to-deep-green text-fresh-lime shadow-[0_12px_24px_-8px_rgba(10,53,36,0.45)]">
           <Compass className="h-8 w-8" />
         </div>
-        <p className="mt-6 font-[var(--font-display)] text-6xl font-extrabold text-deep-green">
+        <p className="mt-6 bg-gradient-to-r from-deep-green to-forest bg-clip-text font-[var(--font-display)] text-7xl font-extrabold text-transparent">
           404
         </p>
         <h1 className="mt-3 font-[var(--font-display)] text-2xl font-bold text-ink">

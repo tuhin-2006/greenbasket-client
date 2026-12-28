@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight, ChevronLeft, ChevronRight, Leaf, ShieldCheck, Truck } from 'lucide-react';
-import { Badge, Button } from '@/components/ui';
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Leaf,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Truck,
+} from 'lucide-react';
+import { AnimatedCounter, Badge, Button } from '@/components/ui';
 import { gbEase } from '@/constants/motion';
 
 interface HeroSlide {
@@ -15,6 +24,8 @@ interface HeroSlide {
   image: string;
   alt: string;
   highlight: string;
+  floatLabel: string;
+  floatValue: string;
 }
 
 const SLIDES: HeroSlide[] = [
@@ -30,6 +41,8 @@ const SLIDES: HeroSlide[] = [
       'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1400&q=85',
     alt: 'Fresh organic vegetables and greens arranged cleanly at a market',
     highlight: 'Same-day delivery in 45–60 mins',
+    floatLabel: 'Organic Quality',
+    floatValue: '100% Fresh',
   },
   {
     id: 'weekly-savings',
@@ -43,6 +56,8 @@ const SLIDES: HeroSlide[] = [
       'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=1400&q=85',
     alt: 'Colorful assortment of fresh seasonal fruits in wooden crates',
     highlight: 'Up to 25% off seasonal picks',
+    floatLabel: 'Weekly Savings',
+    floatValue: 'Up to 25% Off',
   },
   {
     id: 'artisan-bakery',
@@ -56,6 +71,8 @@ const SLIDES: HeroSlide[] = [
       'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1400&q=85',
     alt: 'Freshly baked artisan sourdough bread and pastries',
     highlight: 'Hand-picked freshness guarantee',
+    floatLabel: 'Baked Daily',
+    floatValue: '6:00 AM Fresh',
   },
 ];
 
@@ -73,13 +90,8 @@ export function HeroSlider() {
 
   const activeSlide = SLIDES[activeIndex];
 
-  const handlePrev = () => {
-    setActiveIndex((prev) => (prev - 1 + SLIDES.length) % SLIDES.length);
-  };
-
-  const handleNext = () => {
-    setActiveIndex((prev) => (prev + 1) % SLIDES.length);
-  };
+  const handlePrev = () => setActiveIndex((prev) => (prev - 1 + SLIDES.length) % SLIDES.length);
+  const handleNext = () => setActiveIndex((prev) => (prev + 1) % SLIDES.length);
 
   return (
     <section
@@ -88,114 +100,200 @@ export function HeroSlider() {
       onMouseLeave={() => setIsPaused(false)}
       aria-label="Featured grocery promotions"
     >
-      <div className="relative overflow-hidden rounded-[var(--radius-xl)] bg-deep-green shadow-[var(--shadow-card)]">
+      <div className="gb-hero-surface relative overflow-hidden rounded-[var(--radius-xl)] shadow-[var(--shadow-overlay)] ring-1 ring-white/10">
+        {/* Ambient Decorative Botanical Light Orbs */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-fresh-lime/15 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 left-1/3 h-72 w-72 rounded-full bg-emerald-400/12 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.04]"
+          style={{
+            backgroundImage: 'radial-gradient(#ffffff 1px, transparent 1px)',
+            backgroundSize: '28px 28px',
+          }}
+        />
+
         {/* Background Slides */}
         <AnimatePresence mode="wait">
           <motion.div
             key={activeSlide.id}
-            initial={{ opacity: 0.3, scale: 1.03 }}
+            initial={{ opacity: 0.25, scale: 1.02 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0.25 }}
-            transition={{ duration: 0.6, ease: gbEase }}
-            className="grid min-h-[460px] items-center gap-8 lg:min-h-[520px] lg:grid-cols-12"
+            exit={{ opacity: 0.2 }}
+            transition={{ duration: 0.58, ease: gbEase }}
+            className="relative grid min-h-[480px] items-center gap-6 lg:min-h-[560px] lg:grid-cols-12"
           >
             {/* Left Copy */}
-            <div className="relative z-10 flex flex-col justify-center p-5 pb-12 sm:p-10 sm:pb-14 lg:col-span-6 lg:p-14">
-              <Badge variant="lime" className="w-fit text-[11px] sm:text-xs">
-                <Leaf className="h-3.5 w-3.5" />
-                {activeSlide.eyebrow}
-              </Badge>
+            <div className="relative z-10 flex flex-col justify-center p-6 pb-14 sm:p-10 sm:pb-16 lg:col-span-6 lg:p-14 xl:p-16">
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.05, ease: gbEase }}
+              >
+                <Badge
+                  variant="lime"
+                  className="w-fit px-3.5 py-1 text-[11px] font-bold shadow-[0_8px_20px_-6px_rgba(184,239,124,0.45)] sm:text-xs"
+                >
+                  <Leaf className="h-3.5 w-3.5" />
+                  {activeSlide.eyebrow}
+                </Badge>
+              </motion.div>
 
-              <h1 className="mt-4 font-[var(--font-display)] text-2xl font-extrabold leading-[1.12] tracking-tight text-white sm:mt-5 sm:text-4xl lg:text-5xl">
+              <motion.h1
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.52, delay: 0.1, ease: gbEase }}
+                className="mt-5 font-[var(--font-display)] text-3xl font-extrabold leading-[1.08] tracking-[-0.035em] text-white sm:text-4xl lg:text-[52px]"
+              >
                 {activeSlide.heading}
-              </h1>
+              </motion.h1>
 
-              <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/80 sm:mt-4 sm:text-base">
+              <motion.p
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.16, ease: gbEase }}
+                className="mt-4 max-w-lg text-sm leading-relaxed text-white/80 sm:text-base"
+              >
                 {activeSlide.description}
-              </p>
+              </motion.p>
 
-              <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:mt-7 sm:gap-3">
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.22, ease: gbEase }}
+                className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8"
+              >
                 <Link to={activeSlide.ctaTo}>
                   <Button
                     variant="lime"
-                    size="md"
-                    className="sm:h-12 sm:px-7 sm:text-[15px]"
+                    size="lg"
+                    className="rounded-full px-7"
                     rightIcon={<ArrowRight className="h-4 w-4" />}
                   >
                     {activeSlide.ctaLabel}
                   </Button>
                 </Link>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-2 text-[11px] font-medium text-white/90 sm:px-4 sm:py-2.5 sm:text-xs">
+                <span className="gb-glass-dark inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-medium text-white/95">
                   <Truck className="h-3.5 w-3.5 shrink-0 text-fresh-lime" />
                   {activeSlide.highlight}
                 </span>
-              </div>
+              </motion.div>
 
-              <div className="mt-8 hidden items-center gap-6 border-t border-white/10 pt-5 text-xs text-white/70 sm:flex">
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-fresh-lime" />
-                  Secure Checkout
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Leaf className="h-4 w-4 text-fresh-lime" />
-                  Quality Checked Daily
-                </span>
+              {/* Micro KPI Strip */}
+              <div className="mt-8 hidden grid-cols-3 gap-4 border-t border-white/12 pt-5 sm:grid">
+                <div>
+                  <p className="font-[var(--font-display)] text-xl font-extrabold text-fresh-lime">
+                    <AnimatedCounter value={45} suffix=" min" />
+                  </p>
+                  <p className="text-[11px] font-medium text-white/65">Avg. Delivery</p>
+                </div>
+                <div>
+                  <p className="font-[var(--font-display)] text-xl font-extrabold text-white">
+                    <AnimatedCounter value={99} suffix="%" />
+                  </p>
+                  <p className="text-[11px] font-medium text-white/65">Freshness Check</p>
+                </div>
+                <div>
+                  <p className="flex items-center gap-1 font-[var(--font-display)] text-xl font-extrabold text-white">
+                    <ShieldCheck className="h-4 w-4 text-fresh-lime" />
+                    Secure
+                  </p>
+                  <p className="text-[11px] font-medium text-white/65">Stripe &amp; COD</p>
+                </div>
               </div>
             </div>
 
-            {/* Right Image */}
-            <div className="relative hidden h-full lg:col-span-6 lg:block">
-              <div className="absolute inset-0 bg-gradient-to-r from-deep-green via-deep-green/35 to-transparent z-10" />
-              <img
-                src={activeSlide.image}
-                alt={activeSlide.alt}
-                className="h-full min-h-[520px] w-full object-cover"
-              />
+            {/* Right Layered Photography with 3D Frame & Floating Glass Badges */}
+            <div className="relative hidden h-full lg:col-span-6 lg:flex lg:items-center lg:p-8 lg:pl-0">
+              <div className="relative h-[460px] w-full overflow-hidden rounded-[var(--radius-xl)] shadow-[0_28px_64px_-18px_rgba(0,0,0,0.5)] ring-1 ring-white/20">
+                <img
+                  src={activeSlide.image}
+                  alt={activeSlide.alt}
+                  className="h-full w-full object-cover transition-transform duration-700"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-deep-green/55 via-transparent to-deep-green/10" />
+              </div>
+
+              {/* Floating Glass Badge 1 */}
+              <div className="gb-glass gb-float-slow absolute left-[-1.25rem] top-14 z-20 flex items-center gap-3 rounded-2xl px-4 py-3 text-deep-green shadow-[var(--shadow-card)]">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-deep-green text-fresh-lime shadow-sm">
+                  <Sparkles className="h-4.5 w-4.5" />
+                </span>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-ink">
+                    {activeSlide.floatLabel}
+                  </p>
+                  <p className="font-[var(--font-display)] text-sm font-extrabold text-deep-green">
+                    {activeSlide.floatValue}
+                  </p>
+                </div>
+              </div>
+
+              {/* Floating Glass Badge 2 */}
+              <div
+                className="gb-glass-dark gb-float-slow absolute bottom-14 right-4 z-20 flex items-center gap-2.5 rounded-2xl px-4 py-2.5 text-white"
+                style={{ animationDelay: '1.5s' }}
+              >
+                <div className="flex gap-0.5 text-fresh-lime">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star key={i} className="h-3.5 w-3.5 fill-fresh-lime" />
+                  ))}
+                </div>
+                <span className="text-xs font-semibold text-white/95">Daily Quality Checked</span>
+              </div>
             </div>
 
             {/* Mobile/Tablet Image Strip */}
-            <div className="relative h-56 w-full overflow-hidden lg:hidden sm:h-64">
-              <div className="absolute inset-x-0 top-0 z-10 h-16 bg-gradient-to-b from-deep-green to-transparent" />
+            <div className="relative h-60 w-full overflow-hidden lg:hidden sm:h-68">
+              <div className="absolute inset-x-0 top-0 z-10 h-16 bg-gradient-to-b from-[#0d402c] to-transparent" />
               <img
                 src={activeSlide.image}
                 alt={activeSlide.alt}
                 className="h-full w-full object-cover"
               />
+              <div className="gb-glass-dark absolute bottom-14 right-4 z-20 flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-white">
+                <Sparkles className="h-3 w-3 text-fresh-lime" />
+                {activeSlide.floatValue}
+              </div>
             </div>
           </motion.div>
         </AnimatePresence>
 
-        {/* Bottom Controls (grouped left on mobile/tablet so Ask AI FAB never overlaps) */}
-        <div className="absolute bottom-3 left-5 right-5 z-20 flex items-center justify-between gap-3 sm:bottom-5 sm:left-10 sm:right-10 lg:left-14 lg:right-14">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2" role="tablist" aria-label="Hero slides">
-              {SLIDES.map((slide, idx) => {
-                const isActive = idx === activeIndex;
-                return (
-                  <button
-                    key={slide.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    aria-label={`Go to slide ${idx + 1}: ${slide.eyebrow}`}
-                    onClick={() => setActiveIndex(idx)}
-                    className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                      isActive
-                        ? 'w-7 bg-fresh-lime sm:w-8'
-                        : 'w-2 bg-white/40 hover:bg-white/70 sm:w-2.5'
-                    }`}
-                  />
-                );
-              })}
-            </div>
+        {/* Bottom Controls */}
+        <div className="absolute bottom-3.5 left-6 right-6 z-20 flex items-center justify-between gap-3 sm:bottom-5 sm:left-10 sm:right-10 lg:left-14 lg:right-14 xl:left-16">
+          <div className="flex items-center gap-2" role="tablist" aria-label="Hero slides">
+            {SLIDES.map((slide, idx) => {
+              const isActive = idx === activeIndex;
+              return (
+                <button
+                  key={slide.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`Go to slide ${idx + 1}: ${slide.eyebrow}`}
+                  onClick={() => setActiveIndex(idx)}
+                  className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                    isActive
+                      ? 'w-9 bg-fresh-lime shadow-[0_0_12px_rgba(184,239,124,0.65)]'
+                      : 'w-2.5 bg-white/35 hover:bg-white/70'
+                  }`}
+                />
+              );
+            })}
           </div>
 
-          <div className="flex items-center gap-2 pr-14 sm:pr-0 lg:pr-0">
+          <div className="flex items-center gap-2 pr-14 sm:pr-0">
             <button
               type="button"
               onClick={handlePrev}
               aria-label="Previous slide"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-deep-green/70 text-white backdrop-blur-sm transition-colors hover:border-fresh-lime hover:bg-fresh-lime hover:text-deep-green cursor-pointer"
+              className="gb-glass-dark flex h-9 w-9 items-center justify-center rounded-full text-white transition-all hover:scale-105 hover:bg-fresh-lime hover:text-deep-green cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -203,15 +301,12 @@ export function HeroSlider() {
               type="button"
               onClick={handleNext}
               aria-label="Next slide"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-deep-green/70 text-white backdrop-blur-sm transition-colors hover:border-fresh-lime hover:bg-fresh-lime hover:text-deep-green cursor-pointer"
+              className="gb-glass-dark flex h-9 w-9 items-center justify-center rounded-full text-white transition-all hover:scale-105 hover:bg-fresh-lime hover:text-deep-green cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         </div>
-
-        {/* Subtle ambient glow */}
-        <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-forest/50 blur-3xl" />
       </div>
     </section>
   );

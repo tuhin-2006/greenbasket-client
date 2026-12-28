@@ -9,9 +9,9 @@ export function Card({ className, interactive = false, ...props }: CardProps) {
   return (
     <div
       className={cn(
-        'rounded-[var(--radius-lg)] border border-border-subtle bg-white shadow-[var(--shadow-soft)]',
+        'rounded-[var(--radius-lg)] border border-white/80 bg-white/95 shadow-[var(--shadow-soft)] ring-1 ring-border-subtle/70',
         interactive &&
-          'transition-all duration-200 hover:-translate-y-1 hover:border-forest-200 hover:shadow-[var(--shadow-hover)]',
+          'transition-all duration-300 ease-out hover:-translate-y-1 hover:ring-forest-200/80 hover:shadow-[var(--shadow-hover)]',
         className,
       )}
       {...props}

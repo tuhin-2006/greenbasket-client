@@ -9,13 +9,15 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'bg-forest text-white shadow-[var(--shadow-soft)] hover:bg-deep-green hover:shadow-[var(--shadow-card)]',
-        secondary: 'bg-forest-50 text-deep-green border border-forest-100 hover:bg-forest-100/80',
-        lime: 'bg-fresh-lime text-deep-green shadow-[var(--shadow-soft)] hover:brightness-95 hover:shadow-[var(--shadow-card)]',
+          'gb-btn-sheen bg-gradient-to-b from-forest to-[#0f5234] text-white shadow-[0_6px_18px_-6px_rgba(10,53,36,0.45),inset_0_1px_0_rgba(255,255,255,0.18)] hover:from-[#177249] hover:to-deep-green hover:shadow-[0_12px_26px_-8px_rgba(10,53,36,0.52)]',
+        secondary:
+          'bg-forest-50/90 text-deep-green border border-forest-100/90 shadow-[0_2px_8px_-3px_rgba(10,53,36,0.08)] hover:bg-forest-100/90 hover:border-forest-200',
+        lime: 'gb-btn-sheen bg-gradient-to-b from-fresh-lime to-[#a2e262] text-deep-green font-bold shadow-[0_8px_22px_-8px_rgba(130,200,70,0.55),inset_0_1px_0_rgba(255,255,255,0.65)] hover:brightness-[1.03] hover:shadow-[0_14px_28px_-8px_rgba(110,185,50,0.6)]',
         outline:
-          'bg-white text-ink border border-border-strong hover:border-forest hover:text-forest hover:bg-forest-50/40',
-        ghost: 'bg-transparent text-ink hover:bg-forest-50 hover:text-forest',
-        destructive: 'bg-danger text-white shadow-[var(--shadow-soft)] hover:brightness-95',
+          'bg-white/95 text-ink border border-border-strong shadow-[0_2px_8px_-4px_rgba(10,53,36,0.08)] hover:border-forest hover:text-forest hover:bg-forest-50/50 hover:shadow-[0_8px_20px_-8px_rgba(10,53,36,0.14)]',
+        ghost: 'bg-transparent text-ink hover:bg-forest-50/90 hover:text-forest',
+        destructive:
+          'bg-gradient-to-b from-danger to-[#a92f28] text-white shadow-[0_6px_18px_-6px_rgba(198,61,53,0.45)] hover:brightness-105',
       },
       size: {
         sm: 'h-9 px-3.5 text-sm rounded-[var(--radius-sm)]',

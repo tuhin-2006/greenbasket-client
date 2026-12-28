@@ -16,13 +16,13 @@ export function AuthLayout() {
   return (
     <div className="grid min-h-screen bg-warm-cream lg:grid-cols-12">
       {/* Left Brand Showcase (Desktop) */}
-      <aside className="relative hidden overflow-hidden bg-deep-green p-10 text-white lg:col-span-5 lg:flex lg:flex-col lg:justify-between">
+      <aside className="gb-hero-surface relative hidden overflow-hidden p-10 text-white lg:col-span-5 lg:flex lg:flex-col lg:justify-between">
         <div className="relative z-10">
           <Logo variant="light" showTagline />
         </div>
 
         <div className="relative z-10 my-auto space-y-6 py-10">
-          <div className="overflow-hidden rounded-[var(--radius-xl)] border border-white/15 shadow-2xl">
+          <div className="overflow-hidden rounded-[var(--radius-xl)] shadow-[0_28px_60px_-16px_rgba(0,0,0,0.5)] ring-1 ring-white/20">
             <img
               src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=80"
               alt="Fresh vegetables and groceries at a local market"
@@ -30,18 +30,21 @@ export function AuthLayout() {
             />
           </div>
           <div>
-            <h2 className="font-[var(--font-display)] text-3xl font-extrabold leading-tight text-white">
+            <h2 className="font-[var(--font-display)] text-3xl font-extrabold leading-tight tracking-tight text-white">
               Smarter grocery shopping starts here.
             </h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-white/75">
+            <p className="mt-2.5 text-sm leading-relaxed text-white/78">
               Connect with neighborhood grocery stores, compare fresh produce, and get doorstep
               delivery without the hassle.
             </p>
           </div>
           <ul className="space-y-3">
             {HIGHLIGHTS.map((item) => (
-              <li key={item.text} className="flex items-center gap-3 text-sm text-white/85">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-fresh-lime">
+              <li
+                key={item.text}
+                className="gb-glass-dark flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm text-white/90"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-fresh-lime/20 text-fresh-lime">
                   {item.icon}
                 </span>
                 {item.text}

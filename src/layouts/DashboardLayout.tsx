@@ -215,7 +215,7 @@ export function DashboardLayout({ roleOverride }: { roleOverride?: UserRole }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top Utility Bar */}
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border-subtle bg-white/90 px-4 backdrop-blur-md lg:rounded-[var(--radius-lg)] lg:border lg:px-6 lg:shadow-[var(--shadow-soft)]">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-white/70 bg-white/85 px-4 backdrop-blur-xl lg:rounded-[var(--radius-lg)] lg:border lg:px-6 lg:shadow-[var(--shadow-card)]">
             <div className="flex items-center gap-3">
               <button
                 type="button"

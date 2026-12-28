@@ -11,4 +11,12 @@ export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 export { Pagination } from './pagination';
 export { Sidebar, type SidebarNavItem } from './sidebar';
 export { Breadcrumbs, type BreadcrumbItem } from './breadcrumbs';
-export { FadeInUp, HoverLift, StaggerContainer, StaggerItem } from './motion-primitives';
+export {
+  AnimatedCounter,
+  FadeInUp,
+  HoverLift,
+  ParallaxImage,
+  StaggerContainer,
+  StaggerItem,
+  TiltCard,
+} from './motion-primitives';

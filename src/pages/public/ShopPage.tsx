@@ -260,26 +260,32 @@ export default function ShopPage() {
 
   return (
     <div className="gb-container py-8 sm:py-12">
-      {/* Header */}
-      <div className="space-y-3 border-b border-border-subtle pb-6">
-        <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Shop' }]} />
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <h1 className="font-[var(--font-display)] text-3xl font-extrabold tracking-tight text-deep-green sm:text-4xl">
-              Fresh Grocery Shop
-            </h1>
-            <p className="mt-1.5 text-sm text-muted-ink">
-              Search, compare prices across local stores, and filter by category, discounts, or
-              availability.
-            </p>
+      {/* Editorial Header Banner */}
+      <div className="gb-botanical-band relative overflow-hidden rounded-[var(--radius-xl)] px-6 py-7 shadow-[var(--shadow-soft)] ring-1 ring-forest-100/70 sm:px-8 sm:py-9">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-fresh-lime/25 blur-3xl"
+        />
+        <div className="relative z-10 space-y-3">
+          <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Shop' }]} />
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <h1 className="font-[var(--font-display)] text-3xl font-extrabold tracking-tight text-deep-green sm:text-4xl">
+                Fresh Grocery Shop
+              </h1>
+              <p className="mt-1.5 text-sm text-muted-ink sm:text-base">
+                Search, compare prices across local stores, and filter by category, discounts, or
+                availability.
+              </p>
+            </div>
+            <span className="inline-flex w-fit items-center rounded-full bg-white/90 px-4 py-1.5 text-xs font-bold text-deep-green shadow-xs ring-1 ring-forest-100">
+              {isLoading
+                ? 'Loading products...'
+                : isError
+                  ? 'Catalog offline'
+                  : `${total} products found`}
+            </span>
           </div>
-          <p className="text-sm font-medium text-muted-ink">
-            {isLoading
-              ? 'Loading products...'
-              : isError
-                ? 'Catalog offline'
-                : `${total} products found`}
-          </p>
         </div>
       </div>
 
@@ -424,8 +430,10 @@ export default function ShopPage() {
       {/* Main Content Grid */}
       <div className="mt-7 flex gap-7">
         {/* Desktop Sidebar */}
-        <aside className="hidden w-64 shrink-0 lg:block">
-          <Card className="sticky top-24 p-5">{filterPanel}</Card>
+        <aside className="hidden w-68 shrink-0 lg:block">
+          <Card className="gb-glass sticky top-24 p-6 shadow-[var(--shadow-card)]">
+            {filterPanel}
+          </Card>
         </aside>
 
         {/* Results */}

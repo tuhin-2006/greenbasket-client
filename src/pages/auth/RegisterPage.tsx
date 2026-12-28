@@ -54,7 +54,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="rounded-[var(--radius-xl)] border border-border-subtle bg-white p-7 shadow-[var(--shadow-card)] sm:p-9">
+    <div className="gb-glass rounded-[var(--radius-xl)] p-7 shadow-[var(--shadow-overlay)] ring-1 ring-white/80 sm:p-9">
       <div className="text-center">
         <h1 className="font-[var(--font-display)] text-2xl font-extrabold tracking-tight text-deep-green sm:text-3xl">
           Create Account

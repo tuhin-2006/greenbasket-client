@@ -135,7 +135,7 @@ export function AiAssistantWidget() {
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-label={open ? 'Close GreenBasket AI Assistant' : 'Open GreenBasket AI Assistant'}
-        className="fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-deep-green text-sm font-bold text-fresh-lime shadow-[var(--shadow-overlay)] ring-2 ring-white/80 transition-transform hover:scale-105 sm:bottom-5 sm:right-5 sm:h-13 sm:w-auto sm:px-5 cursor-pointer"
+        className="gb-btn-sheen gb-pulse-glow fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-gradient-to-br from-deep-green to-forest text-sm font-bold text-fresh-lime shadow-[0_14px_34px_-8px_rgba(10,53,36,0.55)] ring-2 ring-white/85 transition-transform duration-200 hover:scale-105 active:scale-95 sm:bottom-5 sm:right-5 sm:h-13 sm:w-auto sm:px-5 cursor-pointer"
       >
         {open ? <X className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
         <span className="hidden sm:inline">{open ? 'Close AI' : 'Ask AI'}</span>

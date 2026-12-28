@@ -87,13 +87,17 @@ export default function WishlistPage() {
               const inStock = product.stock > 0;
 
               return (
-                <Card key={product._id} className="flex h-full flex-col overflow-hidden">
+                <Card
+                  key={product._id}
+                  interactive
+                  className="group flex h-full flex-col overflow-hidden bg-white shadow-[var(--shadow-card)] ring-1 ring-border-subtle/60"
+                >
                   <div className="relative aspect-[4/3] w-full overflow-hidden bg-cream-dark">
                     <Link to={`/products/${product._id}`}>
                       <img
                         src={product.image}
                         alt={product.name}
-                        className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
                       />
                     </Link>
                     <button

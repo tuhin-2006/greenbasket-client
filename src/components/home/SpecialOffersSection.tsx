@@ -17,18 +17,30 @@ export function SpecialOffersSection() {
   const { data: offers, isLoading, isError, error, refetch, isFetching } = useSpecialOffers();
 
   return (
-    <section className="bg-forest-50/70 py-16 sm:py-20">
-      <div className="gb-container">
+    <section className="gb-botanical-band relative overflow-hidden py-18 sm:py-24">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-24 top-10 h-72 w-72 rounded-full bg-fresh-lime/25 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-20 bottom-6 h-64 w-64 rounded-full bg-forest/10 blur-3xl"
+      />
+
+      <div className="gb-container relative z-10">
         <FadeInUp className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <Badge variant="lime" className="mb-3">
+            <Badge
+              variant="lime"
+              className="mb-3 px-3.5 py-1 shadow-[0_6px_18px_-6px_rgba(10,53,36,0.2)]"
+            >
               <Percent className="h-3.5 w-3.5" />
               Limited-Time Savings
             </Badge>
-            <h2 className="font-[var(--font-display)] text-2xl font-extrabold tracking-tight text-deep-green sm:text-3xl">
+            <h2 className="font-[var(--font-display)] text-3xl font-extrabold tracking-tight text-deep-green sm:text-4xl">
               Special offers
             </h2>
-            <p className="mt-1.5 max-w-lg text-sm text-muted-ink">
+            <p className="mt-2 max-w-lg text-sm text-muted-ink sm:text-base">
               Fresh markdowns updated directly from partner grocery stores. Original and discounted
               prices shown transparently.
             </p>
@@ -40,9 +52,9 @@ export function SpecialOffersSection() {
           </Link>
         </FadeInUp>
 
-        <div className="mt-8">
+        <div className="mt-9">
           {isLoading ? (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {Array.from({ length: 4 }).map((_, idx) => (
                 <ProductCardSkeleton key={idx} />
               ))}
@@ -76,7 +88,7 @@ export function SpecialOffersSection() {
               }
             />
           ) : (
-            <StaggerContainer className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {offers.map((product) => (
                 <StaggerItem key={product._id}>
                   <ProductCard product={product} />

@@ -189,7 +189,11 @@ export default function CartPage() {
 
           {/* Summary */}
           <aside className="lg:col-span-4">
-            <Card className="sticky top-24 p-6">
+            <Card className="sticky top-24 overflow-hidden bg-gradient-to-b from-white to-warm-cream/60 p-6 shadow-[var(--shadow-card)] ring-1 ring-forest-100/80">
+              <div
+                aria-hidden="true"
+                className="-mx-6 -mt-6 mb-5 h-1.5 bg-gradient-to-r from-forest via-fresh-lime to-forest"
+              />
               <h2 className="font-[var(--font-display)] text-lg font-bold text-deep-green">
                 Cart Summary
               </h2>

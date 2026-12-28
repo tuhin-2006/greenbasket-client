@@ -172,14 +172,17 @@ export default function ProductDetailsPage() {
       <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:gap-12">
         {/* Image Gallery */}
         <div className="space-y-4 lg:col-span-6">
-          <div className="relative overflow-hidden rounded-[var(--radius-xl)] border border-border-subtle bg-white shadow-[var(--shadow-soft)]">
+          <div className="group relative overflow-hidden rounded-[var(--radius-xl)] bg-white shadow-[var(--shadow-card)] ring-1 ring-border-subtle/60">
             <img
               src={selectedImage || product.image}
               alt={product.name}
-              className="aspect-square w-full object-cover"
+              className="aspect-square w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
             />
             {hasDiscount && (
-              <Badge variant="lime" className="absolute left-4 top-4 px-3 py-1 text-xs shadow-sm">
+              <Badge
+                variant="lime"
+                className="absolute left-4 top-4 px-3.5 py-1 text-xs shadow-[0_8px_18px_-4px_rgba(10,53,36,0.3)] ring-1 ring-white/50"
+              >
                 Save {discountPercent}%
               </Badge>
             )}

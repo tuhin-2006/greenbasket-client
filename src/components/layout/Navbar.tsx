@@ -83,10 +83,10 @@ export function Navbar() {
     <>
       <header
         className={cn(
-          'sticky top-0 z-40 w-full transition-all duration-200',
+          'sticky top-0 z-40 w-full transition-all duration-300',
           scrolled
-            ? 'border-b border-border-subtle bg-white/95 shadow-[var(--shadow-soft)] backdrop-blur-md'
-            : 'border-b border-transparent bg-warm-cream/90 backdrop-blur-sm',
+            ? 'border-b border-white/70 bg-white/85 shadow-[0_10px_30px_-12px_rgba(10,53,36,0.14)] backdrop-blur-xl'
+            : 'border-b border-transparent bg-warm-cream/80 backdrop-blur-md',
         )}
       >
         <div className="gb-container flex h-16 items-center justify-between gap-2 sm:h-18 sm:gap-4">
