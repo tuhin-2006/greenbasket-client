@@ -68,7 +68,7 @@ export function AppRoutes() {
             <Route path="/returns" element={<InfoPage topic="returns" />} />
             <Route path="/privacy" element={<InfoPage topic="privacy" />} />
             <Route path="/terms" element={<InfoPage topic="terms" />} />
-            <Route path="/design-system" element={<DesignSystemPage />} />
+            {import.meta.env.DEV && <Route path="/design-system" element={<DesignSystemPage />} />}
             <Route path="*" element={<NotFoundPage />} />
           </Route>
 

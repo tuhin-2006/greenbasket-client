@@ -55,7 +55,14 @@ import { api, getApiErrorMessage } from '@/services/api';
 import { notify } from '@/utils/toast';
 
 interface ManagerOverview {
-  store: { id: string; name: string; address: string } | null;
+  store: {
+    id: string;
+    name: string;
+    address: string;
+    description?: string;
+    contact?: string;
+    logo?: string;
+  } | null;
   totalProducts: number;
   availableProducts: number;
   lowStockProducts: number;
@@ -126,6 +133,17 @@ export default function ManagerDashboardPage() {
   // Edit modal
   const [editing, setEditing] = useState<ManagerProduct | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+
+  // Store settings modal
+  const [storeModalOpen, setStoreModalOpen] = useState(false);
+  const [savingStore, setSavingStore] = useState(false);
+  const [storeForm, setStoreForm] = useState({
+    name: '',
+    address: '',
+    contact: '',
+    description: '',
+    logo: '',
+  });
 
   // Order details & delete confirmation modals
   const [selectedOrder, setSelectedOrder] = useState<ManagerOrder | null>(null);
@@ -305,6 +323,44 @@ export default function ManagerDashboardPage() {
     }
   };
 
+  const openStoreSettings = () => {
+    const s = overviewQuery.data?.store;
+    if (!s) return;
+    setStoreForm({
+      name: s.name || '',
+      address: s.address || '',
+      contact: s.contact || '',
+      description: s.description || '',
+      logo: s.logo || '',
+    });
+    setStoreModalOpen(true);
+  };
+
+  const handleSaveStoreSettings = async () => {
+    if (!storeForm.name.trim() || !storeForm.address.trim()) {
+      notify.error('Missing fields', 'Store name and address are required.');
+      return;
+    }
+    setSavingStore(true);
+    try {
+      await api.patch('/stores/my', {
+        name: storeForm.name.trim(),
+        address: storeForm.address.trim(),
+        contact: storeForm.contact.trim(),
+        description: storeForm.description.trim(),
+        logo: storeForm.logo.trim(),
+      });
+      notify.success('Store updated', 'Your store details have been saved.');
+      setStoreModalOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['manager'] });
+      queryClient.invalidateQueries({ queryKey: ['stores'] });
+    } catch (error) {
+      notify.error('Update failed', getApiErrorMessage(error));
+    } finally {
+      setSavingStore(false);
+    }
+  };
+
   const handleUpdateOrderStatus = async (orderId: string, orderStatus: string) => {
     try {
       await api.patch(`/orders/${orderId}/status`, { orderStatus });
@@ -355,6 +411,16 @@ export default function ManagerDashboardPage() {
                 : 'Scoped strictly to your assigned store.'}
             </p>
           </div>
+          {tab === 'store' && ov?.store && (
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<Edit3 className="h-4 w-4" />}
+              onClick={openStoreSettings}
+            >
+              Edit Store Info
+            </Button>
+          )}
           {tab !== 'add-product' && (
             <Button
               size="sm"
@@ -932,6 +998,53 @@ export default function ManagerDashboardPage() {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Edit Store Settings Modal */}
+      <Modal
+        open={storeModalOpen}
+        onClose={() => setStoreModalOpen(false)}
+        title="Edit Store Details"
+        description="Update your assigned store's public name, address, contact, and description."
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setStoreModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button isLoading={savingStore} onClick={handleSaveStoreSettings}>
+              Save Store Info
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <Input
+            label="Store Name"
+            value={storeForm.name}
+            onChange={(e) => setStoreForm({ ...storeForm, name: e.target.value })}
+          />
+          <Input
+            label="Address"
+            value={storeForm.address}
+            onChange={(e) => setStoreForm({ ...storeForm, address: e.target.value })}
+          />
+          <Input
+            label="Contact Number"
+            value={storeForm.contact}
+            onChange={(e) => setStoreForm({ ...storeForm, contact: e.target.value })}
+          />
+          <Input
+            label="Description"
+            value={storeForm.description}
+            onChange={(e) => setStoreForm({ ...storeForm, description: e.target.value })}
+          />
+          <Input
+            label="Logo Image URL (Optional)"
+            value={storeForm.logo}
+            onChange={(e) => setStoreForm({ ...storeForm, logo: e.target.value })}
+            placeholder="https://..."
+          />
+        </div>
       </Modal>
 
       {/* Confirm Delete Product Modal */}

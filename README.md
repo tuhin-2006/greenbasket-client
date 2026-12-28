@@ -20,9 +20,10 @@ GreenBasket connects **Customers**, **Store Managers**, and **Administrators** i
 - **Authentication & RBAC:** Email/Password Login & Registration (Customer or pending Store Manager), live password rules checklist (min 6 chars, uppercase, lowercase), Forgot/Reset Password, Google OAuth button, HTTP-only cookie session hydration on reload, and role-protected routes.
 - **Cart, Multi-Store Checkout & Payments:** MongoDB-synced cart, multi-store order splitting, idempotency protection against duplicate orders, Delivery Address form, Stripe Test Mode checkout + Cash on Delivery, and verified `/payment/success`, `/payment/fail`, and `/payment/cancel` callbacks.
 - **Role-Based Dashboards (with Recharts):**
-  - **Customer:** Overview KPIs, Recent Orders, My Orders (details modal + cancel), Profile & Saved Addresses.
-  - **Store Manager:** 8 dynamic KPIs, Inventory/Order charts, My Store (edit/delete/filter/paginate), Add Product with Cloudinary upload, Manage Orders status transitions, Profile.
-  - **Admin:** 8 dynamic KPIs, Revenue/Category/Order charts, Manage Store Managers, Stores, Users, Categories, Products, Transactions (filter + paginate), Profile.
+  - **Customer:** Overview KPIs, Recent Orders, My Orders (details modal, cancel, Stripe **Pay Now** retry), Wishlist, Profile & Saved Addresses.
+  - **Store Manager:** 8 dynamic KPIs, Inventory/Order charts, My Store (edit store details, edit/delete/filter/paginate products), Add Product with Cloudinary upload & featured toggle, Manage Orders (details modal + status transitions), Profile.
+  - **Admin:** 8 dynamic KPIs, Revenue/Category/Order charts, Manage Store Managers, Stores, Users, Categories (active/inactive toggle), Products, Coupons, Transactions (filter + paginate), Profile, with delete confirmations.
+- **Bonus Features:** Dedicated **Wishlist** page, **Coupon & Discount System** validated on the server at checkout, **Verified-Purchase Product Reviews & Ratings**, and MongoDB-backed **Footer Newsletter** subscription.
 - **AI Grocery Shopping Assistant:** Floating Google Gemini chatbot displaying verified MongoDB product recommendation cards (with View Details & Add to Cart).
 - **Notifications & Polish:** MongoDB-backed NotificationBell dropdown, custom 404 page, global ErrorBoundary, skeleton loaders, empty states, Motion animations (`prefers-reduced-motion` aware), and current X logo in the Footer.
 

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Mail, MapPin, Phone } from 'lucide-react';
 import { Logo } from '@/components/shared/Logo';
+import { api, getApiErrorMessage } from '@/services/api';
 import { notify } from '@/utils/toast';
 
 function XBrandIcon({ className }: { className?: string }) {
@@ -73,8 +74,9 @@ export function Footer() {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubscribe = (e: FormEvent) => {
+  const handleSubscribe = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = email.trim();
     if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
@@ -82,9 +84,20 @@ export function Footer() {
       return;
     }
     setError('');
-    setSubscribed(true);
-    setEmail('');
-    notify.success('Subscribed!', 'You will receive weekly fresh deals from GreenBasket.');
+    setSubmitting(true);
+    try {
+      const { data } = await api.post<{ message: string; alreadySubscribed?: boolean }>(
+        '/newsletter',
+        { email: trimmed },
+      );
+      setSubscribed(true);
+      setEmail('');
+      notify.success(data.alreadySubscribed ? 'Already subscribed' : 'Subscribed!', data.message);
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -116,9 +129,10 @@ export function Footer() {
               />
               <button
                 type="submit"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-fresh-lime px-6 text-sm font-bold text-deep-green transition-all hover:brightness-95 cursor-pointer"
+                disabled={submitting}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-fresh-lime px-6 text-sm font-bold text-deep-green transition-all hover:brightness-95 disabled:opacity-60 cursor-pointer"
               >
-                Subscribe
+                {submitting ? 'Saving...' : 'Subscribe'}
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>
