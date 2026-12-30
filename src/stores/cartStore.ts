@@ -45,6 +45,7 @@ export const useCartStore = create<CartState>()(
         });
       },
       updateQuantity: (productId, quantity) => {
+        if (!useAuthStore.getState().user) return;
         if (quantity <= 0) {
           get().removeItem(productId);
           return;

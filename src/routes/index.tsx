@@ -43,7 +43,14 @@ export function AppRoutes() {
                 </ProtectedRoute>
               }
             />
-            <Route path="/cart" element={<CartPage />} />
+            <Route
+              path="/cart"
+              element={
+                <ProtectedRoute>
+                  <CartPage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/wishlist"
               element={

@@ -24,9 +24,10 @@ import { cn } from '@/lib/utils';
 export function Navbar() {
   const navigate = useNavigate();
   const { user, clearAuth } = useAuthStore();
-  const cartCount = useCartStore((state) =>
+  const rawCartCount = useCartStore((state) =>
     state.items.reduce((sum, item) => sum + item.quantity, 0),
   );
+  const cartCount = user ? rawCartCount : 0;
   const clearCart = useCartStore((state) => state.clearCart);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);

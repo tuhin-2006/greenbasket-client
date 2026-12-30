@@ -1,10 +1,12 @@
 import { useEffect, type ReactNode } from 'react';
 import { authService } from '@/services/authService';
 import { useAuthStore } from '@/stores/authStore';
+import { useCartStore } from '@/stores/cartStore';
 
 export function AuthBootstrap({ children }: { children: ReactNode }) {
   const setAuth = useAuthStore((state) => state.setAuth);
   const clearAuth = useAuthStore((state) => state.clearAuth);
+  const clearCart = useCartStore((state) => state.clearCart);
 
   useEffect(() => {
     let active = true;
@@ -14,13 +16,16 @@ export function AuthBootstrap({ children }: { children: ReactNode }) {
         if (active) setAuth(user);
       })
       .catch(() => {
-        if (active) clearAuth();
+        if (active) {
+          clearAuth();
+          clearCart();
+        }
       });
 
     return () => {
       active = false;
     };
-  }, [setAuth, clearAuth]);
+  }, [setAuth, clearAuth, clearCart]);
 
   return <>{children}</>;
 }

@@ -71,6 +71,7 @@ interface ManagerOverview {
   pendingOrders: number;
   completedOrders: number;
   totalSales: number;
+  recentOrders?: ManagerOrder[];
 }
 
 interface ManagerProduct {
@@ -571,6 +572,90 @@ export default function ManagerDashboardPage() {
                   </div>
                 </Card>
               </div>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-[var(--font-display)] text-base font-bold text-ink">
+                    Recent Store Orders
+                  </h2>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs text-forest"
+                    onClick={() => setSearchParams({ tab: 'orders' })}
+                  >
+                    View all orders
+                  </Button>
+                </div>
+                {!ov?.recentOrders?.length ? (
+                  <EmptyState
+                    title="No incoming store orders yet"
+                    description="When customers order products from your store, they will appear here immediately."
+                  />
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Order #</TableHead>
+                        <TableHead>Customer</TableHead>
+                        <TableHead>Amount</TableHead>
+                        <TableHead>Payment</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {ov.recentOrders.map((o) => (
+                        <TableRow key={o._id}>
+                          <TableCell className="font-mono text-xs font-semibold text-deep-green">
+                            {o.orderNumber}
+                          </TableCell>
+                          <TableCell>{o.customerName}</TableCell>
+                          <TableCell className="font-semibold">
+                            ${o.totalAmount.toFixed(2)}
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={
+                                o.paymentStatus === 'paid'
+                                  ? 'success'
+                                  : ['failed', 'refunded', 'cancelled'].includes(o.paymentStatus)
+                                    ? 'danger'
+                                    : 'warning'
+                              }
+                            >
+                              {o.paymentStatus}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge
+                              variant={
+                                o.orderStatus === 'delivered'
+                                  ? 'success'
+                                  : o.orderStatus === 'cancelled'
+                                    ? 'danger'
+                                    : 'soft'
+                              }
+                            >
+                              {o.orderStatus.replace(/_/g, ' ')}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              leftIcon={<Eye className="h-3.5 w-3.5" />}
+                              onClick={() => setSelectedOrder(o)}
+                            >
+                              View
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </div>
             </>
           )}
         </>
@@ -842,26 +927,44 @@ export default function ManagerDashboardPage() {
               <TableBody>
                 {ordersQuery.data.map((o) => (
                   <TableRow key={o._id}>
-                    <TableCell className="font-mono text-xs font-semibold text-deep-green">
-                      {o.orderNumber}
+                    <TableCell>
+                      <p className="font-mono text-xs font-semibold text-deep-green">
+                        {o.orderNumber}
+                      </p>
+                      <p className="text-[11px] text-muted-ink">
+                        {o.items?.reduce((sum, i) => sum + i.quantity, 0) || 0} item(s)
+                      </p>
                     </TableCell>
                     <TableCell>{o.customerName}</TableCell>
-                    <TableCell className="text-xs text-muted-ink">
-                      {new Date(o.createdAt).toLocaleDateString()}
+                    <TableCell className="text-xs text-muted-ink whitespace-nowrap">
+                      <p>{new Date(o.createdAt).toLocaleDateString()}</p>
+                      <p className="text-[11px]">
+                        {new Date(o.createdAt).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </p>
                     </TableCell>
                     <TableCell className="font-semibold">${o.totalAmount.toFixed(2)}</TableCell>
                     <TableCell>
-                      <Badge
-                        variant={
-                          o.paymentStatus === 'paid'
-                            ? 'success'
-                            : ['failed', 'refunded', 'cancelled'].includes(o.paymentStatus)
-                              ? 'danger'
-                              : 'warning'
-                        }
-                      >
-                        {o.paymentStatus}
-                      </Badge>
+                      <div className="flex flex-col items-start gap-1">
+                        <Badge
+                          variant={
+                            o.paymentStatus === 'paid'
+                              ? 'success'
+                              : ['failed', 'refunded', 'cancelled'].includes(o.paymentStatus)
+                                ? 'danger'
+                                : 'warning'
+                          }
+                        >
+                          {o.paymentStatus}
+                        </Badge>
+                        {o.paymentMethod && (
+                          <span className="text-[10px] font-semibold uppercase text-muted-ink">
+                            {o.paymentMethod}
+                          </span>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="min-w-[180px]">
                       <Select
