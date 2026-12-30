@@ -915,124 +915,373 @@ export default function AdminDashboardPage() {
                 ))}
               </div>
 
-              <div className="grid gap-5 lg:grid-cols-2">
-                <Card className="p-5">
-                  <h2 className="font-[var(--font-display)] text-base font-bold text-ink">
-                    Revenue Overview
-                  </h2>
-                  <div className="mt-4 h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={ov?.monthlyRevenue || []}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e8e1" />
-                        <XAxis dataKey="_id" fontSize={12} />
-                        <YAxis fontSize={12} />
-                        <Tooltip />
-                        <Area
-                          type="monotone"
-                          dataKey="revenue"
-                          stroke="#176b45"
-                          fill="#b8e986"
-                          fillOpacity={0.5}
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </div>
-                </Card>
+              {(() => {
+                // Build continuous 6-month revenue series so single-month data renders a proper area curve
+                const monthNames = [
+                  'Jan',
+                  'Feb',
+                  'Mar',
+                  'Apr',
+                  'May',
+                  'Jun',
+                  'Jul',
+                  'Aug',
+                  'Sep',
+                  'Oct',
+                  'Nov',
+                  'Dec',
+                ];
+                const revMap = new Map(
+                  (ov?.monthlyRevenue || []).map((m) => [m._id, m]),
+                );
+                const now = new Date();
+                const revenueSeries = Array.from({ length: 6 }, (_, i) => {
+                  const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
+                  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                  const found = revMap.get(key);
+                  return {
+                    key,
+                    label: `${monthNames[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`,
+                    revenue: Number((found?.revenue || 0).toFixed(2)),
+                    transactions: found?.transactions || 0,
+                  };
+                });
 
-                <Card className="p-5">
-                  <h2 className="font-[var(--font-display)] text-base font-bold text-ink">
-                    Category Distribution
-                  </h2>
-                  <div className="mt-4 h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={ov?.categoryDistribution || []}
-                          dataKey="value"
-                          nameKey="name"
-                          innerRadius={50}
-                          outerRadius={85}
-                        >
-                          {(ov?.categoryDistribution || []).map((_, idx) => (
-                            <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                </Card>
-              </div>
+                const categoryData = ov?.categoryDistribution || [];
+                const totalCatProducts = categoryData.reduce((sum, c) => sum + c.value, 0);
 
-              <div className="grid gap-5 lg:grid-cols-12">
-                <Card className="p-5 lg:col-span-5">
-                  <h2 className="font-[var(--font-display)] text-base font-bold text-ink">
-                    Order Statistics
-                  </h2>
-                  <div className="mt-4 h-56">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={ov?.orderStatusBreakdown || []}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e8e1" />
-                        <XAxis dataKey="name" fontSize={11} />
-                        <YAxis allowDecimals={false} fontSize={11} />
-                        <Tooltip />
-                        <Bar dataKey="value" fill="#104a32" radius={[6, 6, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </Card>
+                const statusColors: Record<string, string> = {
+                  pending: '#b7791f',
+                  confirmed: '#1d6fa5',
+                  processing: '#0f766e',
+                  ready_for_delivery: '#4f46e5',
+                  out_for_delivery: '#176b45',
+                  delivered: '#104a32',
+                  cancelled: '#c63d35',
+                };
+                const orderBreakdown = (ov?.orderStatusBreakdown || []).map((item) => ({
+                  ...item,
+                  label: item.name
+                    .replace(/_/g, ' ')
+                    .replace(/\b\w/g, (ch) => ch.toUpperCase()),
+                  fill: statusColors[item.name] || '#104a32',
+                }));
 
-                <div className="lg:col-span-7">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <h2 className="font-[var(--font-display)] text-base font-bold text-ink">
-                      Recent Sales
-                    </h2>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-xs text-forest"
-                      onClick={() => setSearchParams({ tab: 'orders' })}
-                    >
-                      View all orders
-                    </Button>
-                  </div>
-                  {!ov?.recentOrders?.length ? (
-                    <EmptyState
-                      title="No recent orders"
-                      description="Recent marketplace orders will appear here."
-                    />
-                  ) : (
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Order</TableHead>
-                          <TableHead>Customer</TableHead>
-                          <TableHead>Amount</TableHead>
-                          <TableHead>Status</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {ov.recentOrders.map((o) => (
-                          <TableRow key={o._id}>
-                            <TableCell className="font-mono text-xs font-semibold text-deep-green">
-                              {o.orderNumber}
-                            </TableCell>
-                            <TableCell>{o.customerName}</TableCell>
-                            <TableCell className="font-semibold">
-                              ${o.totalAmount.toFixed(2)}
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant={o.orderStatus === 'delivered' ? 'success' : 'soft'}>
-                                {o.orderStatus}
-                              </Badge>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  )}
-                </div>
-              </div>
+                return (
+                  <>
+                    <div className="grid gap-5 lg:grid-cols-12">
+                      {/* Revenue Overview */}
+                      <Card className="p-5 shadow-[var(--shadow-card)] lg:col-span-7">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <h2 className="font-[var(--font-display)] text-base font-bold text-ink">
+                              Revenue Overview
+                            </h2>
+                            <p className="text-xs text-muted-ink">
+                              Paid marketplace revenue (last 6 months)
+                            </p>
+                          </div>
+                          <span className="rounded-full bg-forest-50 px-3 py-1 font-[var(--font-display)] text-xs font-extrabold text-deep-green">
+                            ${(ov?.totalRevenue ?? 0).toFixed(2)} Total
+                          </span>
+                        </div>
+                        <div className="mt-4 h-64">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart
+                              data={revenueSeries}
+                              margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
+                            >
+                              <defs>
+                                <linearGradient id="gbRevenueGrad" x1="0" y1="0" x2="0" y2="1">
+                                  <stop offset="5%" stopColor="#176b45" stopOpacity={0.32} />
+                                  <stop offset="95%" stopColor="#b8e986" stopOpacity={0.04} />
+                                </linearGradient>
+                              </defs>
+                              <CartesianGrid
+                                strokeDasharray="3 3"
+                                vertical={false}
+                                stroke="#eceee9"
+                              />
+                              <XAxis
+                                dataKey="label"
+                                axisLine={false}
+                                tickLine={false}
+                                fontSize={11}
+                                tick={{ fill: '#647067' }}
+                              />
+                              <YAxis
+                                axisLine={false}
+                                tickLine={false}
+                                fontSize={11}
+                                width={48}
+                                tick={{ fill: '#647067' }}
+                                tickFormatter={(v) => `$${v}`}
+                              />
+                              <Tooltip
+                                cursor={{ stroke: '#176b45', strokeDasharray: '3 3', opacity: 0.4 }}
+                                content={({ active, payload }) => {
+                                  if (!active || !payload?.length) return null;
+                                  const row = payload[0].payload as (typeof revenueSeries)[0];
+                                  return (
+                                    <div className="rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-xs shadow-lg">
+                                      <p className="font-bold text-ink">{row.label}</p>
+                                      <p className="mt-1 font-[var(--font-display)] text-sm font-extrabold text-deep-green">
+                                        ${row.revenue.toFixed(2)}
+                                      </p>
+                                      <p className="text-[11px] text-muted-ink">
+                                        {row.transactions} paid transaction
+                                        {row.transactions === 1 ? '' : 's'}
+                                      </p>
+                                    </div>
+                                  );
+                                }}
+                              />
+                              <Area
+                                type="monotone"
+                                dataKey="revenue"
+                                stroke="#176b45"
+                                strokeWidth={2.5}
+                                fill="url(#gbRevenueGrad)"
+                                activeDot={{ r: 5, fill: '#176b45', stroke: '#fff', strokeWidth: 2 }}
+                                dot={{ r: 3.5, fill: '#fff', stroke: '#176b45', strokeWidth: 2 }}
+                              />
+                            </AreaChart>
+                          </ResponsiveContainer>
+                        </div>
+                      </Card>
+
+                      {/* Category Distribution */}
+                      <Card className="p-5 shadow-[var(--shadow-card)] lg:col-span-5">
+                        <div>
+                          <h2 className="font-[var(--font-display)] text-base font-bold text-ink">
+                            Category Distribution
+                          </h2>
+                          <p className="text-xs text-muted-ink">Products across store categories</p>
+                        </div>
+                        {categoryData.length === 0 ? (
+                          <div className="mt-4 flex h-64 items-center justify-center rounded-xl border border-dashed border-border-subtle bg-warm-cream/60 text-xs text-muted-ink">
+                            No categorized products yet.
+                          </div>
+                        ) : (
+                          <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row">
+                            <div className="relative h-52 w-52 shrink-0">
+                              <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                  <Pie
+                                    data={categoryData}
+                                    dataKey="value"
+                                    nameKey="name"
+                                    innerRadius={56}
+                                    outerRadius={84}
+                                    paddingAngle={3}
+                                    cornerRadius={4}
+                                  >
+                                    {categoryData.map((_, idx) => (
+                                      <Cell
+                                        key={idx}
+                                        fill={PIE_COLORS[idx % PIE_COLORS.length]}
+                                      />
+                                    ))}
+                                  </Pie>
+                                  <Tooltip
+                                    content={({ active, payload }) => {
+                                      if (!active || !payload?.length) return null;
+                                      const row = payload[0].payload as {
+                                        name: string;
+                                        value: number;
+                                      };
+                                      const pct =
+                                        totalCatProducts > 0
+                                          ? Math.round((row.value / totalCatProducts) * 100)
+                                          : 0;
+                                      return (
+                                        <div className="rounded-xl border border-border-subtle bg-white px-3 py-2 text-xs shadow-lg">
+                                          <p className="font-bold text-ink">{row.name}</p>
+                                          <p className="text-muted-ink">
+                                            {row.value} product{row.value === 1 ? '' : 's'} ({pct}%)
+                                          </p>
+                                        </div>
+                                      );
+                                    }}
+                                  />
+                                </PieChart>
+                              </ResponsiveContainer>
+                              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                                <span className="font-[var(--font-display)] text-2xl font-extrabold text-deep-green">
+                                  {totalCatProducts}
+                                </span>
+                                <span className="text-[11px] font-medium text-muted-ink">
+                                  Products
+                                </span>
+                              </div>
+                            </div>
+
+                            <ul className="w-full min-w-0 flex-1 space-y-2 text-xs">
+                              {categoryData.map((c, idx) => {
+                                const pct =
+                                  totalCatProducts > 0
+                                    ? Math.round((c.value / totalCatProducts) * 100)
+                                    : 0;
+                                return (
+                                  <li
+                                    key={c.name}
+                                    className="flex items-center justify-between gap-2 rounded-lg bg-warm-cream/60 px-2.5 py-1.5"
+                                  >
+                                    <span className="flex min-w-0 items-center gap-2">
+                                      <span
+                                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                        style={{
+                                          backgroundColor: PIE_COLORS[idx % PIE_COLORS.length],
+                                        }}
+                                      />
+                                      <span className="truncate font-medium text-ink">{c.name}</span>
+                                    </span>
+                                    <span className="shrink-0 font-semibold text-deep-green">
+                                      {c.value}{' '}
+                                      <span className="font-normal text-muted-ink">({pct}%)</span>
+                                    </span>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </div>
+                        )}
+                      </Card>
+                    </div>
+
+                    <div className="grid gap-5 lg:grid-cols-12">
+                      {/* Order Statistics */}
+                      <Card className="p-5 shadow-[var(--shadow-card)] lg:col-span-5">
+                        <div>
+                          <h2 className="font-[var(--font-display)] text-base font-bold text-ink">
+                            Order Statistics
+                          </h2>
+                          <p className="text-xs text-muted-ink">Breakdown by fulfillment stage</p>
+                        </div>
+                        {orderBreakdown.length === 0 ? (
+                          <div className="mt-4 flex h-56 items-center justify-center rounded-xl border border-dashed border-border-subtle bg-warm-cream/60 text-xs text-muted-ink">
+                            No orders placed yet.
+                          </div>
+                        ) : (
+                          <div className="mt-4 h-56">
+                            <ResponsiveContainer width="100%" height="100%">
+                              <BarChart
+                                data={orderBreakdown}
+                                margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
+                              >
+                                <CartesianGrid
+                                  strokeDasharray="3 3"
+                                  vertical={false}
+                                  stroke="#eceee9"
+                                />
+                                <XAxis
+                                  dataKey="label"
+                                  axisLine={false}
+                                  tickLine={false}
+                                  fontSize={11}
+                                  tick={{ fill: '#647067' }}
+                                />
+                                <YAxis
+                                  allowDecimals={false}
+                                  axisLine={false}
+                                  tickLine={false}
+                                  fontSize={11}
+                                  tick={{ fill: '#647067' }}
+                                />
+                                <Tooltip
+                                  cursor={{ fill: 'rgba(23, 107, 69, 0.06)', radius: 8 }}
+                                  content={({ active, payload }) => {
+                                    if (!active || !payload?.length) return null;
+                                    const row = payload[0].payload as (typeof orderBreakdown)[0];
+                                    return (
+                                      <div className="rounded-xl border border-border-subtle bg-white px-3 py-2 text-xs shadow-lg">
+                                        <p className="font-bold text-ink">{row.label}</p>
+                                        <p className="mt-0.5 font-semibold text-deep-green">
+                                          {row.value} order{row.value === 1 ? '' : 's'}
+                                        </p>
+                                      </div>
+                                    );
+                                  }}
+                                />
+                                <Bar dataKey="value" radius={[8, 8, 0, 0]} maxBarSize={48}>
+                                  {orderBreakdown.map((entry) => (
+                                    <Cell key={entry.name} fill={entry.fill} />
+                                  ))}
+                                </Bar>
+                              </BarChart>
+                            </ResponsiveContainer>
+                          </div>
+                        )}
+                      </Card>
+
+                      {/* Recent Sales */}
+                      <div className="lg:col-span-7">
+                        <div className="mb-3 flex items-center justify-between gap-2">
+                          <div>
+                            <h2 className="font-[var(--font-display)] text-base font-bold text-ink">
+                              Recent Sales
+                            </h2>
+                            <p className="text-xs text-muted-ink">Latest marketplace orders</p>
+                          </div>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="text-xs"
+                            onClick={() => setSearchParams({ tab: 'orders' })}
+                          >
+                            View all orders
+                          </Button>
+                        </div>
+                        {!ov?.recentOrders?.length ? (
+                          <EmptyState
+                            title="No recent orders"
+                            description="Recent marketplace orders will appear here."
+                          />
+                        ) : (
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>Order &amp; Store</TableHead>
+                                <TableHead>Customer</TableHead>
+                                <TableHead>Amount</TableHead>
+                                <TableHead>Status</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {ov.recentOrders.map((o) => (
+                                <TableRow key={o._id}>
+                                  <TableCell>
+                                    <p className="font-mono text-xs font-bold text-deep-green">
+                                      {o.orderNumber}
+                                    </p>
+                                    <p className="text-[11px] text-muted-ink">{o.storeName}</p>
+                                  </TableCell>
+                                  <TableCell className="font-medium text-ink">
+                                    {o.customerName}
+                                  </TableCell>
+                                  <TableCell>
+                                    <p className="font-bold text-deep-green">
+                                      ${o.totalAmount.toFixed(2)}
+                                    </p>
+                                    <span className="text-[10px] font-semibold uppercase text-muted-ink">
+                                      {o.paymentStatus}
+                                    </span>
+                                  </TableCell>
+                                  <TableCell>
+                                    <Badge variant={getOrderBadgeVariant(o.orderStatus)}>
+                                      {o.orderStatus.replace(/_/g, ' ')}
+                                    </Badge>
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
             </>
           )}
         </>
