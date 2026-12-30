@@ -196,8 +196,8 @@ export function DashboardLayout({ roleOverride }: { roleOverride?: UserRole }) {
   };
 
   return (
-    <div className="flex min-h-screen w-full overflow-x-hidden bg-warm-cream text-ink">
-      <div className="flex w-full gap-0 lg:gap-5 lg:p-4">
+    <div className="flex min-h-screen w-full overflow-x-clip bg-warm-cream text-ink">
+      <div className="flex w-full gap-0 lg:items-start lg:gap-5 lg:p-4">
         <Sidebar
           brand={<Logo variant="light" size="sm" />}
           items={menuItems.map((item) => ({
@@ -210,7 +210,7 @@ export function DashboardLayout({ roleOverride }: { roleOverride?: UserRole }) {
           onSelect={handleSelect}
           mobileOpen={mobileOpen}
           onCloseMobile={() => setMobileOpen(false)}
-          className="lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)]"
+          className="lg:sticky lg:top-4 lg:h-[calc(100vh-2rem)] lg:self-start"
           footer={
             <div className="space-y-3">
               <div className="rounded-[var(--radius-md)] bg-white/10 p-3 text-xs text-white/80">
