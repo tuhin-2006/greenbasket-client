@@ -105,7 +105,7 @@ interface StoreRow {
   address: string;
   contact: string;
   status: string;
-  manager?: { name: string; email: string };
+  manager?: { _id?: string; name: string; email: string };
 }
 
 interface CategoryRow {
@@ -280,8 +280,9 @@ export default function AdminDashboardPage() {
     setPage(1);
   }, [tab]);
 
-  // Store modal
+  // Store modal (shared for create & edit/reassign manager)
   const [storeModalOpen, setStoreModalOpen] = useState(false);
+  const [editingStoreId, setEditingStoreId] = useState<string | null>(null);
   const [newStore, setNewStore] = useState({ name: '', managerId: '', address: '', contact: '' });
 
   // Category modal
@@ -446,15 +447,43 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleCreateStore = async () => {
+  const openCreateStoreModal = () => {
+    setEditingStoreId(null);
+    setNewStore({ name: '', managerId: '', address: '', contact: '' });
+    setStoreModalOpen(true);
+  };
+
+  const openEditStoreModal = (s: StoreRow) => {
+    setEditingStoreId(s._id);
+    setNewStore({
+      name: s.name,
+      managerId: s.manager?._id || '',
+      address: s.address,
+      contact: s.contact || '',
+    });
+    setStoreModalOpen(true);
+  };
+
+  const handleSaveStore = async () => {
     try {
-      await api.post('/admin/stores', newStore);
-      notify.success('Store created', `${newStore.name} is now active.`);
+      if (editingStoreId) {
+        await api.patch(`/admin/stores/${editingStoreId}`, {
+          name: newStore.name,
+          managerId: newStore.managerId || undefined,
+          address: newStore.address,
+          contact: newStore.contact,
+        });
+        notify.success('Store updated', `${newStore.name} details and manager saved.`);
+      } else {
+        await api.post('/admin/stores', newStore);
+        notify.success('Store created', `${newStore.name} is now active.`);
+      }
       setStoreModalOpen(false);
+      setEditingStoreId(null);
       setNewStore({ name: '', managerId: '', address: '', contact: '' });
       queryClient.invalidateQueries({ queryKey: ['admin'] });
     } catch (err) {
-      notify.error('Create failed', getApiErrorMessage(err));
+      notify.error(editingStoreId ? 'Update failed' : 'Create failed', getApiErrorMessage(err));
     }
   };
 
@@ -646,7 +675,7 @@ export default function AdminDashboardPage() {
             <Button
               size="sm"
               leftIcon={<Plus className="h-4 w-4" />}
-              onClick={() => setStoreModalOpen(true)}
+              onClick={openCreateStoreModal}
             >
               Create Store
             </Button>
@@ -1004,7 +1033,7 @@ export default function AdminDashboardPage() {
           <EmptyState
             title="No stores yet"
             description="Create a store and assign a Store Manager."
-            action={<Button onClick={() => setStoreModalOpen(true)}>Create Store</Button>}
+            action={<Button onClick={openCreateStoreModal}>Create Store</Button>}
           />
         ) : (
           <Table>
@@ -1029,14 +1058,24 @@ export default function AdminDashboardPage() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-danger"
-                      onClick={() => handleDeleteStore(s._id, s.name)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        leftIcon={<Pencil className="h-3.5 w-3.5" />}
+                        onClick={() => openEditStoreModal(s)}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-danger"
+                        onClick={() => handleDeleteStore(s._id, s.name)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -1428,14 +1467,14 @@ export default function AdminDashboardPage() {
               }}
               leftIcon={<Search className="h-4 w-4" />}
             />
-            <div className="sm:w-48">
+            <div className="sm:w-48 shrink-0">
               <Select
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
                   setPage(1);
                 }}
-                options={[{ label: 'All Order Statuses', value: '' }, ...ORDER_STATUS_OPTIONS]}
+                options={[{ label: 'All Statuses', value: '' }, ...ORDER_STATUS_OPTIONS]}
               />
             </div>
             <div className="sm:w-44">
@@ -1782,17 +1821,28 @@ export default function AdminDashboardPage() {
       {/* PROFILE */}
       {tab === 'profile' && <ProfileManager />}
 
-      {/* Create Store Modal */}
+      {/* Create / Edit Store Modal */}
       <Modal
         open={storeModalOpen}
-        onClose={() => setStoreModalOpen(false)}
-        title="Create Store"
+        onClose={() => {
+          setStoreModalOpen(false);
+          setEditingStoreId(null);
+        }}
+        title={editingStoreId ? 'Edit Store & Manager' : 'Create Store'}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setStoreModalOpen(false)}>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setStoreModalOpen(false);
+                setEditingStoreId(null);
+              }}
+            >
               Cancel
             </Button>
-            <Button onClick={handleCreateStore}>Create Store</Button>
+            <Button onClick={handleSaveStore}>
+              {editingStoreId ? 'Save Changes' : 'Create Store'}
+            </Button>
           </>
         }
       >

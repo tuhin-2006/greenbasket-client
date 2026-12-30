@@ -69,7 +69,9 @@ interface ManagerOverview {
   outOfStockProducts: number;
   totalOrders: number;
   pendingOrders: number;
+  inProgressOrders?: number;
   completedOrders: number;
+  cancelledOrders?: number;
   totalSales: number;
   recentOrders?: ManagerOrder[];
 }
@@ -380,8 +382,11 @@ export default function ManagerDashboardPage() {
   ];
   const orderChartData = [
     { name: 'Pending', value: ov?.pendingOrders ?? 0, color: '#b7791f' },
+    { name: 'In Progress', value: ov?.inProgressOrders ?? 0, color: '#1d6fa5' },
     { name: 'Completed', value: ov?.completedOrders ?? 0, color: '#176b45' },
-  ];
+    { name: 'Cancelled', value: ov?.cancelledOrders ?? 0, color: '#c63d35' },
+  ].filter((d) => d.value > 0);
+  const hasInventoryData = (ov?.totalProducts ?? 0) > 0;
 
   return (
     <div className="space-y-6">
@@ -535,41 +540,69 @@ export default function ManagerDashboardPage() {
                   <h2 className="font-[var(--font-display)] text-base font-bold text-ink">
                     Inventory Health
                   </h2>
-                  <div className="mt-4 h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={inventoryChartData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e8e1" />
-                        <XAxis dataKey="name" fontSize={12} />
-                        <YAxis allowDecimals={false} fontSize={12} />
-                        <Tooltip />
-                        <Bar dataKey="value" fill="#176b45" radius={[8, 8, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
+                  {hasInventoryData ? (
+                    <div className="mt-4 h-64">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={inventoryChartData}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e5e8e1" />
+                          <XAxis dataKey="name" fontSize={12} />
+                          <YAxis allowDecimals={false} fontSize={12} />
+                          <Tooltip />
+                          <Bar dataKey="value" fill="#176b45" radius={[8, 8, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  ) : (
+                    <div className="mt-4 flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-border-subtle bg-warm-cream/60 px-6 text-center">
+                      <Package className="h-8 w-8 text-muted-ink/60" />
+                      <p className="mt-2 text-sm font-semibold text-ink">No products in this store yet</p>
+                      <p className="mt-1 text-xs text-muted-ink">
+                        Add products to start tracking stock and receiving orders.
+                      </p>
+                      <Button
+                        size="sm"
+                        className="mt-4"
+                        leftIcon={<Plus className="h-3.5 w-3.5" />}
+                        onClick={() => setSearchParams({ tab: 'add-product' })}
+                      >
+                        Add First Product
+                      </Button>
+                    </div>
+                  )}
                 </Card>
 
                 <Card className="p-5">
                   <h2 className="font-[var(--font-display)] text-base font-bold text-ink">
                     Order Completion
                   </h2>
-                  <div className="mt-4 h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={orderChartData}
-                          dataKey="value"
-                          nameKey="name"
-                          innerRadius={55}
-                          outerRadius={85}
-                        >
-                          {orderChartData.map((entry) => (
-                            <Cell key={entry.name} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
+                  {orderChartData.length > 0 ? (
+                    <div className="mt-4 h-64">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={orderChartData}
+                            dataKey="value"
+                            nameKey="name"
+                            innerRadius={55}
+                            outerRadius={85}
+                          >
+                            {orderChartData.map((entry) => (
+                              <Cell key={entry.name} fill={entry.color} />
+                            ))}
+                          </Pie>
+                          <Tooltip />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                  ) : (
+                    <div className="mt-4 flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-border-subtle bg-warm-cream/60 px-6 text-center">
+                      <Clock className="h-8 w-8 text-muted-ink/60" />
+                      <p className="mt-2 text-sm font-semibold text-ink">No orders yet</p>
+                      <p className="mt-1 text-xs text-muted-ink">
+                        Orders placed for {ov?.store?.name || 'your store'} will show up here.
+                      </p>
+                    </div>
+                  )}
                 </Card>
               </div>
 
