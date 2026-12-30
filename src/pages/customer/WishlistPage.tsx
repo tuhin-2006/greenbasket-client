@@ -6,7 +6,7 @@ import { useCartStore } from '@/stores/cartStore';
 import { notify } from '@/utils/toast';
 import type { Product } from '@/types';
 
-export default function WishlistPage() {
+export default function WishlistPage({ embedded = false }: { embedded?: boolean }) {
   const { products, isLoading, toggle } = useWishlist();
   const addItem = useCartStore((state) => state.addItem);
 
@@ -33,30 +33,40 @@ export default function WishlistPage() {
   };
 
   return (
-    <div className="gb-container py-8 sm:py-12">
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'My Wishlist' }]} />
+    <div className={embedded ? 'space-y-6' : 'gb-container py-8 sm:py-12'}>
+      {!embedded && (
+        <>
+          <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'My Wishlist' }]} />
 
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-6">
-        <div>
-          <h1 className="font-[var(--font-display)] text-3xl font-extrabold tracking-tight text-deep-green sm:text-4xl">
-            My Wishlist
-          </h1>
-          <p className="mt-1 text-sm text-muted-ink">
-            {products.length === 0
-              ? 'Save your favorite grocery items for quick reordering.'
-              : `${products.length} saved item(s) waiting for your next basket.`}
-          </p>
-        </div>
-        <Link to="/shop">
-          <Button variant="outline" size="sm" leftIcon={<ShoppingBag className="h-4 w-4" />}>
-            Continue Shopping
-          </Button>
-        </Link>
-      </div>
+          <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-6">
+            <div>
+              <h1 className="font-[var(--font-display)] text-3xl font-extrabold tracking-tight text-deep-green sm:text-4xl">
+                My Wishlist
+              </h1>
+              <p className="mt-1 text-sm text-muted-ink">
+                {products.length === 0
+                  ? 'Save your favorite grocery items for quick reordering.'
+                  : `${products.length} saved item(s) waiting for your next basket.`}
+              </p>
+            </div>
+            <Link to="/shop">
+              <Button variant="outline" size="sm" leftIcon={<ShoppingBag className="h-4 w-4" />}>
+                Continue Shopping
+              </Button>
+            </Link>
+          </div>
+        </>
+      )}
 
-      <div className="mt-8">
+      <div className={embedded ? '' : 'mt-8'}>
         {isLoading ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            className={
+              embedded
+                ? 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+                : 'grid gap-5 sm:grid-cols-2 lg:grid-cols-4'
+            }
+          >
             {Array.from({ length: 4 }).map((_, i) => (
               <ProductCardSkeleton key={i} />
             ))}
@@ -75,7 +85,13 @@ export default function WishlistPage() {
             }
           />
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            className={
+              embedded
+                ? 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+                : 'grid gap-5 sm:grid-cols-2 lg:grid-cols-4'
+            }
+          >
             {products.map((product) => {
               const hasDiscount =
                 typeof product.discountPrice === 'number' &&

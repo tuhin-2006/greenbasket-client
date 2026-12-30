@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Clock, Eye, Package, RefreshCw, ShoppingBag, XCircle } from 'lucide-react';
 import { ProfileManager } from '@/components/dashboard/ProfileManager';
+import CartPage from '@/pages/customer/CartPage';
+import WishlistPage from '@/pages/customer/WishlistPage';
 import {
   Badge,
   Button,
@@ -115,18 +117,26 @@ export default function CustomerDashboardPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-[var(--font-display)] text-2xl font-extrabold text-deep-green sm:text-3xl">
-            {tab === 'orders'
-              ? 'My Orders'
-              : tab === 'profile'
-                ? 'Profile Settings'
-                : 'Customer Overview'}
+            {tab === 'cart'
+              ? 'My Cart'
+              : tab === 'wishlist'
+                ? 'My Wishlist'
+                : tab === 'orders'
+                  ? 'My Orders'
+                  : tab === 'profile'
+                    ? 'Profile Settings'
+                    : 'Customer Overview'}
           </h1>
           <p className="mt-1 text-sm text-muted-ink">
-            {tab === 'orders'
-              ? 'Track deliveries, inspect order snapshots, or cancel eligible orders.'
-              : tab === 'profile'
-                ? 'Keep your personal contact details up to date.'
-                : 'Live summary of your grocery orders and recent activity.'}
+            {tab === 'cart'
+              ? 'Review your basket items and proceed to checkout.'
+              : tab === 'wishlist'
+                ? 'Save your favorite grocery items for quick reordering.'
+                : tab === 'orders'
+                  ? 'Track deliveries, inspect order snapshots, or cancel eligible orders.'
+                  : tab === 'profile'
+                    ? 'Keep your personal contact details up to date.'
+                    : 'Live summary of your grocery orders and recent activity.'}
           </p>
         </div>
         <Link to="/shop">
@@ -364,6 +374,12 @@ export default function CustomerDashboardPage() {
           )}
         </>
       )}
+
+      {/* CART TAB */}
+      {tab === 'cart' && <CartPage embedded />}
+
+      {/* WISHLIST TAB */}
+      {tab === 'wishlist' && <WishlistPage embedded />}
 
       {/* PROFILE TAB */}
       {tab === 'profile' && <ProfileManager showAddresses />}

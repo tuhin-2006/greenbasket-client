@@ -10,7 +10,7 @@ import { notify } from '@/utils/toast';
 const DELIVERY_FEE = 2.5;
 const FREE_DELIVERY_THRESHOLD = 40;
 
-export default function CartPage() {
+export default function CartPage({ embedded = false }: { embedded?: boolean }) {
   const user = useAuthStore((state) => state.user);
   const { items, updateQuantity, removeItem, clearCart } = useCartStore();
 
@@ -72,21 +72,42 @@ export default function CartPage() {
   };
 
   return (
-    <div className="gb-container py-8 sm:py-12">
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'My Cart' }]} />
+    <div className={embedded ? 'space-y-6' : 'gb-container py-8 sm:py-12'}>
+      {!embedded && (
+        <>
+          <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'My Cart' }]} />
 
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-6">
-        <div>
-          <h1 className="font-[var(--font-display)] text-3xl font-extrabold tracking-tight text-deep-green sm:text-4xl">
-            My Cart
-          </h1>
-          <p className="mt-1 text-sm text-muted-ink">
-            {totalQuantity === 0
-              ? 'Your shopping basket is currently empty.'
-              : `${totalQuantity} item(s) ready for checkout.`}
+          <div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-6">
+            <div>
+              <h1 className="font-[var(--font-display)] text-3xl font-extrabold tracking-tight text-deep-green sm:text-4xl">
+                My Cart
+              </h1>
+              <p className="mt-1 text-sm text-muted-ink">
+                {totalQuantity === 0
+                  ? 'Your shopping basket is currently empty.'
+                  : `${totalQuantity} item(s) ready for checkout.`}
+              </p>
+            </div>
+            {items.length > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-danger hover:bg-danger-soft hover:text-danger"
+                leftIcon={<Trash2 className="h-4 w-4" />}
+                onClick={handleClear}
+              >
+                Clear Cart
+              </Button>
+            )}
+          </div>
+        </>
+      )}
+
+      {embedded && items.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-medium text-muted-ink">
+            {totalQuantity} item(s) ready for checkout.
           </p>
-        </div>
-        {items.length > 0 && (
           <Button
             variant="ghost"
             size="sm"
@@ -96,11 +117,11 @@ export default function CartPage() {
           >
             Clear Cart
           </Button>
-        )}
-      </div>
+        </div>
+      )}
 
       {items.length === 0 ? (
-        <div className="mt-10">
+        <div className={embedded ? '' : 'mt-10'}>
           <EmptyState
             icon={<ShoppingCart className="h-7 w-7" />}
             title="Your basket is empty"
@@ -115,9 +136,9 @@ export default function CartPage() {
           />
         </div>
       ) : (
-        <div className="mt-8 grid gap-8 lg:grid-cols-12">
+        <div className={embedded ? 'grid gap-6 xl:grid-cols-12' : 'mt-8 grid gap-8 lg:grid-cols-12'}>
           {/* Cart Items */}
-          <div className="space-y-4 lg:col-span-8">
+          <div className={embedded ? 'space-y-4 xl:col-span-8' : 'space-y-4 lg:col-span-8'}>
             {items.map((item) => (
               <Card
                 key={item.productId}
@@ -188,7 +209,7 @@ export default function CartPage() {
           </div>
 
           {/* Summary */}
-          <aside className="lg:col-span-4">
+          <aside className={embedded ? 'xl:col-span-4' : 'lg:col-span-4'}>
             <Card className="sticky top-24 overflow-hidden bg-gradient-to-b from-white to-warm-cream/60 p-6 shadow-[var(--shadow-card)] ring-1 ring-forest-100/80">
               <div
                 aria-hidden="true"

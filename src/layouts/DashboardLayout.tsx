@@ -123,8 +123,18 @@ const ROLE_MENUS: Record<UserRole, Array<SidebarNavItem & { path: string }>> = {
       icon: <LayoutDashboard className="h-4 w-4" />,
       path: '/dashboard/customer',
     },
-    { id: 'cart', label: 'My Cart', icon: <ShoppingCart className="h-4 w-4" />, path: '/cart' },
-    { id: 'wishlist', label: 'Wishlist', icon: <Heart className="h-4 w-4" />, path: '/wishlist' },
+    {
+      id: 'cart',
+      label: 'My Cart',
+      icon: <ShoppingCart className="h-4 w-4" />,
+      path: '/dashboard/customer?tab=cart',
+    },
+    {
+      id: 'wishlist',
+      label: 'Wishlist',
+      icon: <Heart className="h-4 w-4" />,
+      path: '/dashboard/customer?tab=wishlist',
+    },
     {
       id: 'orders',
       label: 'My Orders',
@@ -239,7 +249,7 @@ export function DashboardLayout({ roleOverride }: { roleOverride?: UserRole }) {
                   <span className="hidden sm:inline">Storefront</span>
                 </Button>
               </Link>
-              <Link to="/cart">
+              <Link to={activeRole === 'customer' ? '/dashboard/customer?tab=cart' : '/cart'}>
                 <Button variant="outline" size="sm" leftIcon={<ShoppingCart className="h-4 w-4" />}>
                   <span className="hidden sm:inline">Cart</span> ({cartCount})
                 </Button>
