@@ -33,14 +33,14 @@ interface ChatMessage {
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome',
   role: 'assistant',
-  text: "Hi! I'm GreenBasket AI. Ask me for meal ideas, weekly budget shopping lists, alternatives for out-of-stock items, or help choosing product units — and I'll recommend real items from our stores.",
+  text: 'Hi! Ami GreenBasket AI — আপনি বাংলা, Banglish বা English-এ যেকোনো প্রশ্ন করতে পারেন! Product খোঁজা, budget list, coupon code, recipe, delivery info, বা যেকোনো general প্রশ্ন জিজ্ঞেস করুন।',
 };
 
 const QUICK_PROMPTS = [
-  'Suggest a weekly budget grocery list',
-  'What do I need for a healthy breakfast?',
-  'Explain fresh produce units & weights',
-  'Show me discounted essentials',
+  'কি কি প্রোডাক্ট available আছে?',
+  'Kono coupon ba discount ache?',
+  'Healthy breakfast-er jonno ki kinbo?',
+  'Order o delivery kivabe hoy?',
 ];
 
 export function AiAssistantWidget() {
@@ -70,7 +70,7 @@ export function AiAssistantWidget() {
       text: trimmed,
     };
 
-    const nextHistory = [...messages.slice(-6), userMsg]
+    const nextHistory = [...messages.slice(-10), userMsg]
       .filter((m) => m.id !== 'welcome' && !m.isError)
       .map((m) => ({ role: m.role, text: m.text }));
 
@@ -319,7 +319,7 @@ export function AiAssistantWidget() {
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask about groceries, meals, budgets..."
+                placeholder="বাংলা, Banglish বা English-এ প্রশ্ন করুন..."
                 disabled={loading}
                 aria-label="Ask GreenBasket AI"
                 className="h-10 flex-1 rounded-full border border-border-strong bg-warm-cream px-4 text-sm text-ink placeholder:text-muted-ink focus:border-forest focus:bg-white focus:outline-none"
