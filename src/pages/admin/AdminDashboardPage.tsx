@@ -22,17 +22,20 @@ import {
   Copy,
   CreditCard,
   DollarSign,
+  Download,
   Eye,
   Package,
   Pencil,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   ShoppingBag,
   Store,
   Trash2,
   UserCheck,
   Users,
+  X,
   XCircle,
 } from 'lucide-react';
 import { ProfileManager } from '@/components/dashboard/ProfileManager';
@@ -161,8 +164,20 @@ interface AdminOrderRow {
 interface OrdersSummary {
   totalOrders: number;
   pendingOrders: number;
+  confirmedOrders?: number;
+  processingOrders?: number;
+  readyOrders?: number;
+  outForDeliveryOrders?: number;
+  inProgressOrders?: number;
   deliveredOrders: number;
   cancelledOrders: number;
+  filteredCount?: number;
+  filteredRevenue?: number;
+}
+
+interface StoreOption {
+  _id: string;
+  name: string;
 }
 
 interface TransactionOrderRef {
@@ -255,6 +270,10 @@ export default function AdminDashboardPage() {
   const [roleFilter, setRoleFilter] = useState('');
   const [methodFilter, setMethodFilter] = useState('');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('');
+  const [storeFilter, setStoreFilter] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
   const [page, setPage] = useState(1);
 
   // Order & Transaction detail modals + copy state
@@ -277,6 +296,10 @@ export default function AdminDashboardPage() {
     setRoleFilter('');
     setMethodFilter('');
     setPaymentStatusFilter('');
+    setStoreFilter('');
+    setDateFrom('');
+    setDateTo('');
+    setSortBy('newest');
     setPage(1);
   }, [tab]);
 
@@ -377,11 +400,24 @@ export default function AdminDashboardPage() {
   });
 
   const ordersQuery = useQuery({
-    queryKey: ['admin', 'orders', search, statusFilter, paymentStatusFilter, page],
+    queryKey: [
+      'admin',
+      'orders',
+      search,
+      statusFilter,
+      paymentStatusFilter,
+      methodFilter,
+      storeFilter,
+      dateFrom,
+      dateTo,
+      sortBy,
+      page,
+    ],
     queryFn: async () =>
       (
         await api.get<{
           data: AdminOrderRow[];
+          stores: StoreOption[];
           summary: OrdersSummary;
           pagination: { total: number; page: number; totalPages: number };
         }>('/admin/orders', {
@@ -389,6 +425,11 @@ export default function AdminDashboardPage() {
             search: search || undefined,
             status: statusFilter || undefined,
             paymentStatus: paymentStatusFilter || undefined,
+            paymentMethod: methodFilter || undefined,
+            store: storeFilter || undefined,
+            dateFrom: dateFrom || undefined,
+            dateTo: dateTo || undefined,
+            sort: sortBy !== 'newest' ? sortBy : undefined,
             page,
             limit: 10,
           },
@@ -625,15 +666,92 @@ export default function AdminDashboardPage() {
   const handleDeleteCoupon = (id: string, code: string) =>
     setPendingDelete({ type: 'coupon', id, label: `coupon "${code}"` });
 
-  const handleCopyText = async (text: string) => {
+  const handleCopyText = async (text: string, label = 'Transaction ID') => {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedId(text);
-      notify.success('Copied', 'Transaction ID copied to clipboard.');
+      notify.success('Copied', `${label} copied to clipboard.`);
       setTimeout(() => setCopiedId((prev) => (prev === text ? null : prev)), 1800);
     } catch {
       notify.error('Copy failed', 'Could not access clipboard.');
     }
+  };
+
+  const applyDatePreset = (preset: 'today' | '7d' | '30d' | 'month') => {
+    const now = new Date();
+    const toStr = now.toISOString().slice(0, 10);
+    let from = new Date(now);
+    if (preset === '7d') from.setDate(now.getDate() - 6);
+    else if (preset === '30d') from.setDate(now.getDate() - 29);
+    else if (preset === 'month') from = new Date(now.getFullYear(), now.getMonth(), 1);
+    setDateFrom(from.toISOString().slice(0, 10));
+    setDateTo(toStr);
+    setPage(1);
+  };
+
+  const resetOrderFilters = () => {
+    setSearch('');
+    setStatusFilter('');
+    setPaymentStatusFilter('');
+    setMethodFilter('');
+    setStoreFilter('');
+    setDateFrom('');
+    setDateTo('');
+    setSortBy('newest');
+    setPage(1);
+  };
+
+  const handleExportOrdersCsv = () => {
+    const rows = ordersQuery.data?.data || [];
+    if (!rows.length) {
+      notify.info('Nothing to export', 'No orders match the current filters.');
+      return;
+    }
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = [
+      'Order Number',
+      'Date',
+      'Customer',
+      'Phone',
+      'Store',
+      'Items',
+      'Subtotal',
+      'Discount',
+      'Delivery',
+      'Total',
+      'Payment Method',
+      'Payment Status',
+      'Order Status',
+    ];
+    const lines = rows.map((o) =>
+      [
+        o.orderNumber,
+        new Date(o.createdAt).toLocaleString(),
+        o.customerName,
+        o.deliveryAddress?.phone || '',
+        o.storeName,
+        o.items?.map((i) => `${i.quantity}x ${i.name}`).join('; ') || '',
+        o.subtotal.toFixed(2),
+        o.discount.toFixed(2),
+        o.deliveryCharge.toFixed(2),
+        o.totalAmount.toFixed(2),
+        o.paymentMethod.toUpperCase(),
+        o.paymentStatus,
+        o.orderStatus,
+      ]
+        .map(esc)
+        .join(','),
+    );
+    const blob = new Blob([[header.join(','), ...lines].join('\n')], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `greenbasket-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    notify.success('Exported CSV', `Downloaded ${rows.length} order(s).`);
   };
 
   const handleAdminOrderStatus = async (orderId: string, orderStatus: string) => {
@@ -1409,206 +1527,452 @@ export default function AdminDashboardPage() {
         ))}
 
       {/* ORDERS */}
-      {tab === 'orders' && (
-        <div className="space-y-5">
-          {/* Orders KPI Summary */}
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {[
-              {
-                label: 'Total Orders',
-                value: ordersQuery.data?.summary?.totalOrders ?? 0,
-                icon: <ShoppingBag className="h-4.5 w-4.5" />,
-                cls: 'bg-forest-50 text-forest',
-              },
-              {
-                label: 'Pending Orders',
-                value: ordersQuery.data?.summary?.pendingOrders ?? 0,
-                icon: <Clock className="h-4.5 w-4.5" />,
-                cls: 'bg-warning-soft text-warning',
-              },
-              {
-                label: 'Delivered Orders',
-                value: ordersQuery.data?.summary?.deliveredOrders ?? 0,
-                icon: <CheckCircle2 className="h-4.5 w-4.5" />,
-                cls: 'bg-forest-100 text-deep-green',
-              },
-              {
-                label: 'Cancelled Orders',
-                value: ordersQuery.data?.summary?.cancelledOrders ?? 0,
-                icon: <XCircle className="h-4.5 w-4.5" />,
-                cls: 'bg-danger-soft text-danger',
-              },
-            ].map((s) => (
-              <Card
-                key={s.label}
-                className="flex items-center justify-between bg-gradient-to-b from-white to-warm-cream/60 p-4 shadow-[var(--shadow-card)]"
+      {tab === 'orders' && (() => {
+        const os = ordersQuery.data?.summary;
+        const storeOptions = (ordersQuery.data?.stores || []).map((st) => ({
+          label: st.name,
+          value: st.name,
+        }));
+        const hasActiveFilters = Boolean(
+          search ||
+            statusFilter ||
+            paymentStatusFilter ||
+            methodFilter ||
+            storeFilter ||
+            dateFrom ||
+            dateTo ||
+            sortBy !== 'newest',
+        );
+        const statusTabs = [
+          { label: 'All Orders', value: '', count: os?.totalOrders ?? 0 },
+          { label: 'Pending', value: 'pending', count: os?.pendingOrders ?? 0 },
+          { label: 'Confirmed', value: 'confirmed', count: os?.confirmedOrders ?? 0 },
+          { label: 'Processing', value: 'processing', count: os?.processingOrders ?? 0 },
+          { label: 'Ready', value: 'ready_for_delivery', count: os?.readyOrders ?? 0 },
+          {
+            label: 'Out for Delivery',
+            value: 'out_for_delivery',
+            count: os?.outForDeliveryOrders ?? 0,
+          },
+          { label: 'Delivered', value: 'delivered', count: os?.deliveredOrders ?? 0 },
+          { label: 'Cancelled', value: 'cancelled', count: os?.cancelledOrders ?? 0 },
+        ];
+        return (
+          <div className="space-y-5">
+            {/* Orders KPI Summary */}
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+              {[
+                {
+                  label: 'Total Orders',
+                  value: os?.totalOrders ?? 0,
+                  icon: <ShoppingBag className="h-4 w-4" />,
+                  cls: 'bg-forest-50 text-forest',
+                },
+                {
+                  label: 'Pending',
+                  value: os?.pendingOrders ?? 0,
+                  icon: <Clock className="h-4 w-4" />,
+                  cls: 'bg-warning-soft text-warning',
+                },
+                {
+                  label: 'In Progress',
+                  value: os?.inProgressOrders ?? 0,
+                  icon: <Package className="h-4 w-4" />,
+                  cls: 'bg-info-soft text-info',
+                },
+                {
+                  label: 'Delivered',
+                  value: os?.deliveredOrders ?? 0,
+                  icon: <CheckCircle2 className="h-4 w-4" />,
+                  cls: 'bg-forest-100 text-deep-green',
+                },
+                {
+                  label: hasActiveFilters ? 'Filtered Value' : 'Order Value',
+                  value: `$${(os?.filteredRevenue ?? 0).toFixed(2)}`,
+                  icon: <DollarSign className="h-4 w-4" />,
+                  cls: 'bg-lime-soft text-deep-green',
+                },
+              ].map((s) => (
+                <Card
+                  key={s.label}
+                  className="flex items-center justify-between bg-gradient-to-b from-white to-warm-cream/60 p-4 shadow-[var(--shadow-card)]"
+                >
+                  <div>
+                    <p className="text-[11px] font-medium text-muted-ink">{s.label}</p>
+                    <p className="mt-1 font-[var(--font-display)] text-xl font-extrabold text-ink">
+                      {s.value}
+                    </p>
+                  </div>
+                  <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${s.cls}`}>
+                    {s.icon}
+                  </span>
+                </Card>
+              ))}
+            </div>
+
+            {/* Quick Status Tabs (E-commerce style) */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                {statusTabs.map((t) => {
+                  const active = statusFilter === t.value;
+                  return (
+                    <button
+                      key={t.label}
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter(t.value);
+                        setPage(1);
+                      }}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                        active
+                          ? 'bg-deep-green text-white shadow-sm'
+                          : 'border border-border-subtle bg-white text-ink hover:border-forest-200 hover:bg-forest-50'
+                      }`}
+                    >
+                      <span>{t.label}</span>
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                          active ? 'bg-white/20 text-white' : 'bg-warm-cream text-muted-ink'
+                        }`}
+                      >
+                        {t.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={<Download className="h-3.5 w-3.5" />}
+                onClick={handleExportOrdersCsv}
               >
-                <div>
-                  <p className="text-xs font-medium text-muted-ink">{s.label}</p>
-                  <p className="mt-1 font-[var(--font-display)] text-2xl font-extrabold text-ink">
-                    {s.value}
-                  </p>
+                Export CSV
+              </Button>
+            </div>
+
+            {/* Organized Filter Panel */}
+            <Card className="space-y-3.5 bg-white p-4 shadow-[var(--shadow-card)]">
+              <div className="grid gap-3 md:grid-cols-12">
+                <div className="md:col-span-6">
+                  <Input
+                    placeholder="Search order #, customer name, phone, or store..."
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setPage(1);
+                    }}
+                    leftIcon={<Search className="h-4 w-4" />}
+                  />
                 </div>
-                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${s.cls}`}>
-                  {s.icon}
-                </span>
-              </Card>
-            ))}
-          </div>
+                <div className="md:col-span-3">
+                  <Select
+                    value={storeFilter}
+                    onChange={(e) => {
+                      setStoreFilter(e.target.value);
+                      setPage(1);
+                    }}
+                    options={[{ label: 'All Stores', value: '' }, ...storeOptions]}
+                  />
+                </div>
+                <div className="md:col-span-3">
+                  <Select
+                    value={sortBy}
+                    onChange={(e) => {
+                      setSortBy(e.target.value);
+                      setPage(1);
+                    }}
+                    options={[
+                      { label: 'Sort: Newest First', value: 'newest' },
+                      { label: 'Sort: Oldest First', value: 'oldest' },
+                      { label: 'Sort: Highest Amount', value: 'amount_desc' },
+                      { label: 'Sort: Lowest Amount', value: 'amount_asc' },
+                    ]}
+                  />
+                </div>
+              </div>
 
-          {/* Search & Filters */}
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Input
-              placeholder="Search order #, customer, or store..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              leftIcon={<Search className="h-4 w-4" />}
-            />
-            <div className="sm:w-48 shrink-0">
-              <Select
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setPage(1);
-                }}
-                options={[{ label: 'All Statuses', value: '' }, ...ORDER_STATUS_OPTIONS]}
-              />
-            </div>
-            <div className="sm:w-44">
-              <Select
-                value={paymentStatusFilter}
-                onChange={(e) => {
-                  setPaymentStatusFilter(e.target.value);
-                  setPage(1);
-                }}
-                options={[
-                  { label: 'All Payments', value: '' },
-                  { label: 'Paid', value: 'paid' },
-                  { label: 'Unpaid', value: 'unpaid' },
-                ]}
-              />
-            </div>
-          </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
+                <div className="lg:col-span-2">
+                  <Select
+                    label="Payment"
+                    value={paymentStatusFilter}
+                    onChange={(e) => {
+                      setPaymentStatusFilter(e.target.value);
+                      setPage(1);
+                    }}
+                    options={[
+                      { label: 'All', value: '' },
+                      { label: 'Paid', value: 'paid' },
+                      { label: 'Unpaid', value: 'unpaid' },
+                    ]}
+                  />
+                </div>
+                <div className="lg:col-span-2">
+                  <Select
+                    label="Method"
+                    value={methodFilter}
+                    onChange={(e) => {
+                      setMethodFilter(e.target.value);
+                      setPage(1);
+                    }}
+                    options={[
+                      { label: 'All Methods', value: '' },
+                      { label: 'Stripe', value: 'stripe' },
+                      { label: 'COD', value: 'cod' },
+                    ]}
+                  />
+                </div>
+                <div className="lg:col-span-3">
+                  <Input
+                    label="From Date"
+                    type="date"
+                    value={dateFrom}
+                    onChange={(e) => {
+                      setDateFrom(e.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </div>
+                <div className="lg:col-span-3">
+                  <Input
+                    label="To Date"
+                    type="date"
+                    value={dateTo}
+                    onChange={(e) => {
+                      setDateTo(e.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </div>
+                <div className="flex lg:col-span-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!hasActiveFilters}
+                    leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+                    onClick={resetOrderFilters}
+                    className="h-10 w-full"
+                  >
+                    Reset
+                  </Button>
+                </div>
+              </div>
 
-          {ordersQuery.isLoading ? (
-            <TableSkeleton rows={5} cols={7} />
-          ) : ordersQuery.isError ? (
-            <EmptyState
-              icon={<RefreshCw className="h-6 w-6" />}
-              title="Unable to load orders"
-              description={getApiErrorMessage(ordersQuery.error)}
-              action={
-                <Button variant="outline" size="sm" onClick={() => ordersQuery.refetch()}>
-                  Retry
-                </Button>
-              }
-            />
-          ) : !ordersQuery.data?.data?.length ? (
-            <EmptyState
-              icon={<ShoppingBag className="h-6 w-6" />}
-              title="No orders found"
-              description="Customer orders from all stores will appear here automatically."
-            />
-          ) : (
-            <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Order #</TableHead>
-                    <TableHead>Customer</TableHead>
-                    <TableHead>Store</TableHead>
-                    <TableHead>Total</TableHead>
-                    <TableHead>Payment</TableHead>
-                    <TableHead>Order Status</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {ordersQuery.data.data.map((o) => {
-                    const isTerminal = ['delivered', 'cancelled'].includes(o.orderStatus);
-                    return (
-                      <TableRow key={o._id}>
-                        <TableCell>
-                          <p className="font-mono text-xs font-bold text-deep-green">
-                            {o.orderNumber}
-                          </p>
-                          <p className="text-[11px] text-muted-ink">
-                            {o.items?.reduce((sum, i) => sum + i.quantity, 0) || 0} item(s)
-                          </p>
-                        </TableCell>
-                        <TableCell className="font-medium text-ink">{o.customerName}</TableCell>
-                        <TableCell className="text-xs text-muted-ink">{o.storeName}</TableCell>
-                        <TableCell className="font-bold text-ink">
-                          ${o.totalAmount.toFixed(2)}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col items-start gap-1">
-                            <Badge variant={getOrderBadgeVariant(o.paymentStatus)}>
-                              {o.paymentStatus}
-                            </Badge>
-                            <span className="text-[10px] font-semibold uppercase text-muted-ink">
-                              {o.paymentMethod}
+              {/* Date presets & active filter chips */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 font-medium text-muted-ink">Quick range:</span>
+                  {[
+                    { label: 'Today', key: 'today' as const },
+                    { label: 'Last 7 Days', key: '7d' as const },
+                    { label: 'Last 30 Days', key: '30d' as const },
+                    { label: 'This Month', key: 'month' as const },
+                  ].map((preset) => (
+                    <button
+                      key={preset.key}
+                      type="button"
+                      onClick={() => applyDatePreset(preset.key)}
+                      className="rounded-md border border-border-subtle bg-warm-cream px-2.5 py-1 text-[11px] font-semibold text-ink transition-colors hover:border-forest hover:bg-forest-50 hover:text-deep-green cursor-pointer"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-muted-ink">
+                  <span>
+                    Showing <strong className="text-ink">{ordersQuery.data?.pagination?.total ?? 0}</strong>{' '}
+                    order(s)
+                  </span>
+                  {storeFilter && (
+                    <button
+                      type="button"
+                      onClick={() => setStoreFilter('')}
+                      className="inline-flex items-center gap-1 rounded-full bg-forest-50 px-2 py-0.5 text-[11px] font-semibold text-deep-green cursor-pointer"
+                    >
+                      {storeFilter}
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                  {(dateFrom || dateTo) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDateFrom('');
+                        setDateTo('');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full bg-forest-50 px-2 py-0.5 text-[11px] font-semibold text-deep-green cursor-pointer"
+                    >
+                      {dateFrom || '…'} → {dateTo || '…'}
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </Card>
+
+            {ordersQuery.isLoading ? (
+              <TableSkeleton rows={5} cols={8} />
+            ) : ordersQuery.isError ? (
+              <EmptyState
+                icon={<RefreshCw className="h-6 w-6" />}
+                title="Unable to load orders"
+                description={getApiErrorMessage(ordersQuery.error)}
+                action={
+                  <Button variant="outline" size="sm" onClick={() => ordersQuery.refetch()}>
+                    Retry
+                  </Button>
+                }
+              />
+            ) : !ordersQuery.data?.data?.length ? (
+              <EmptyState
+                icon={<ShoppingBag className="h-6 w-6" />}
+                title={hasActiveFilters ? 'No matching orders found' : 'No orders yet'}
+                description={
+                  hasActiveFilters
+                    ? 'Try adjusting or clearing your store, date, or status filters.'
+                    : 'Customer orders from all stores will appear here automatically.'
+                }
+                action={
+                  hasActiveFilters ? (
+                    <Button variant="outline" size="sm" onClick={resetOrderFilters}>
+                      Clear All Filters
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ) : (
+              <>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Order #</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead>Store</TableHead>
+                      <TableHead>Items</TableHead>
+                      <TableHead>Payment</TableHead>
+                      <TableHead>Order Status</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {ordersQuery.data.data.map((o) => {
+                      const isTerminal = ['delivered', 'cancelled'].includes(o.orderStatus);
+                      const totalItems = o.items?.reduce((sum, i) => sum + i.quantity, 0) || 0;
+                      const firstItem = o.items?.[0]?.name || 'Grocery item';
+                      const extraCount = (o.items?.length || 0) - 1;
+                      return (
+                        <TableRow key={o._id}>
+                          <TableCell>
+                            <div className="flex items-center gap-1">
+                              <span className="font-mono text-xs font-bold text-deep-green">
+                                {o.orderNumber}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyText(o.orderNumber, 'Order number')}
+                                aria-label={`Copy ${o.orderNumber}`}
+                                className="rounded p-1 text-muted-ink hover:bg-forest-50 hover:text-forest cursor-pointer"
+                              >
+                                {copiedId === o.orderNumber ? (
+                                  <Check className="h-3 w-3 text-forest" />
+                                ) : (
+                                  <Copy className="h-3 w-3" />
+                                )}
+                              </button>
+                            </div>
+                            <p className="text-[11px] text-muted-ink">{totalItems} item(s)</p>
+                          </TableCell>
+                          <TableCell>
+                            <p className="font-semibold text-ink">{o.customerName}</p>
+                            {o.deliveryAddress?.phone && (
+                              <p className="text-[11px] text-muted-ink">
+                                {o.deliveryAddress.phone}
+                              </p>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-forest-50 px-2.5 py-1 text-[11px] font-semibold text-deep-green whitespace-nowrap">
+                              <Store className="h-3 w-3 text-forest" />
+                              {o.storeName}
                             </span>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          {isTerminal ? (
-                            <Badge variant={getOrderBadgeVariant(o.orderStatus)}>
-                              {o.orderStatus.replace(/_/g, ' ')}
-                            </Badge>
-                          ) : (
-                            <select
-                              aria-label={`Update status for ${o.orderNumber}`}
-                              disabled={updatingOrderId === o._id}
-                              value={o.orderStatus}
-                              onChange={(e) => handleAdminOrderStatus(o._id, e.target.value)}
-                              className="h-8 rounded-lg border border-border-subtle bg-white px-2 text-xs font-semibold text-ink focus:border-forest focus:outline-none disabled:opacity-50"
+                          </TableCell>
+                          <TableCell className="max-w-[180px]">
+                            <p className="truncate text-xs font-medium text-ink">{firstItem}</p>
+                            {extraCount > 0 && (
+                              <p className="text-[11px] text-muted-ink">
+                                +{extraCount} more product{extraCount > 1 ? 's' : ''}
+                              </p>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <p className="font-bold text-deep-green">${o.totalAmount.toFixed(2)}</p>
+                            <div className="mt-0.5 flex items-center gap-1.5">
+                              <Badge variant={getOrderBadgeVariant(o.paymentStatus)}>
+                                {o.paymentStatus}
+                              </Badge>
+                              <span className="text-[10px] font-bold uppercase text-muted-ink">
+                                {o.paymentMethod}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            {isTerminal ? (
+                              <Badge variant={getOrderBadgeVariant(o.orderStatus)}>
+                                {o.orderStatus.replace(/_/g, ' ')}
+                              </Badge>
+                            ) : (
+                              <select
+                                aria-label={`Update status for ${o.orderNumber}`}
+                                disabled={updatingOrderId === o._id}
+                                value={o.orderStatus}
+                                onChange={(e) => handleAdminOrderStatus(o._id, e.target.value)}
+                                className="h-8 rounded-lg border border-border-subtle bg-white px-2.5 text-xs font-semibold text-ink focus:border-forest focus:outline-none disabled:opacity-50"
+                              >
+                                {ORDER_STATUS_OPTIONS.map((opt) => (
+                                  <option key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-ink whitespace-nowrap">
+                            <p>{new Date(o.createdAt).toLocaleDateString()}</p>
+                            <p className="text-[11px]">
+                              {new Date(o.createdAt).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </p>
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              leftIcon={<Eye className="h-3.5 w-3.5" />}
+                              onClick={() => setSelectedOrder(o)}
                             >
-                              {ORDER_STATUS_OPTIONS.map((opt) => (
-                                <option key={opt.value} value={opt.value}>
-                                  {opt.label}
-                                </option>
-                              ))}
-                            </select>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-ink whitespace-nowrap">
-                          <p>{new Date(o.createdAt).toLocaleDateString()}</p>
-                          <p className="text-[11px]">
-                            {new Date(o.createdAt).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </p>
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            leftIcon={<Eye className="h-3.5 w-3.5" />}
-                            onClick={() => setSelectedOrder(o)}
-                          >
-                            Details
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-              <Pagination
-                currentPage={ordersQuery.data.pagination.page}
-                totalPages={ordersQuery.data.pagination.totalPages}
-                onPageChange={setPage}
-              />
-            </>
-          )}
-        </div>
-      )}
+                              Details
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+                <Pagination
+                  currentPage={ordersQuery.data.pagination.page}
+                  totalPages={ordersQuery.data.pagination.totalPages}
+                  onPageChange={setPage}
+                />
+              </>
+            )}
+          </div>
+        );
+      })()}
 
       {/* TRANSACTIONS */}
       {tab === 'transactions' && (
