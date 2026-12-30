@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Bot, Eye, Send, ShoppingCart, Sparkles, Store, Trash2, X } from 'lucide-react';
 import { Badge, Button } from '@/components/ui';
 import { gbEase } from '@/constants/motion';
 import { api, getApiErrorMessage } from '@/services/api';
+import { useAuthStore } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
 import { notify } from '@/utils/toast';
 
@@ -48,6 +49,9 @@ export function AiAssistantWidget() {
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
   const endRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const user = useAuthStore((state) => state.user);
   const addItem = useCartStore((state) => state.addItem);
 
   useEffect(() => {
@@ -115,6 +119,12 @@ export function AiAssistantWidget() {
 
   const handleAddRecommended = (p: AiRecommendedProduct) => {
     if (!p.isAvailable || p.stock <= 0) return;
+    if (!user) {
+      notify.info('Sign in required', 'Please sign in to add items to your cart.');
+      setOpen(false);
+      navigate('/login', { state: { from: `${location.pathname}${location.search}` } });
+      return;
+    }
     const effectivePrice = p.discountPrice && p.discountPrice < p.price ? p.discountPrice : p.price;
     addItem({
       productId: p._id,

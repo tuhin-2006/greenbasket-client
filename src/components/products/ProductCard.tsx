@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Check, Eye, Heart, ShoppingCart, Star, Store } from 'lucide-react';
 import { Badge, Button, Card, TiltCard } from '@/components/ui';
 import { useWishlist } from '@/hooks/useWishlist';
+import { useAuthStore } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
 import { notify } from '@/utils/toast';
 import type { Product } from '@/types';
@@ -13,6 +14,9 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const user = useAuthStore((state) => state.user);
   const addItem = useCartStore((state) => state.addItem);
   const { isSaved, toggle } = useWishlist();
   const saved = isSaved(product._id);
@@ -44,6 +48,11 @@ export function ProductCard({ product }: ProductCardProps) {
 
   const handleAddToCart = () => {
     if (!inStock) return;
+    if (!user) {
+      notify.info('Sign in required', 'Please sign in to add items to your cart.');
+      navigate('/login', { state: { from: `${location.pathname}${location.search}` } });
+      return;
+    }
     if (reachedStockLimit) {
       notify.warning('Stock limit reached', `Only ${product.stock} available in stock.`);
       return;

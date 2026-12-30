@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { useAuthStore } from '@/stores/authStore';
 import type { CartItem } from '@/types';
 
 interface CartState {
@@ -17,6 +18,7 @@ export const useCartStore = create<CartState>()(
     (set, get) => ({
       items: [],
       addItem: (item, quantity = 1) => {
+        if (!useAuthStore.getState().user) return;
         set((state) => {
           const existing = state.items.find((i) => i.productId === item.productId);
           const maxStock = item.stock ?? existing?.stock;
