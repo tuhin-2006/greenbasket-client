@@ -20,6 +20,7 @@ import {
   Clock,
   DollarSign,
   Package,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -177,9 +178,11 @@ export default function AdminDashboardPage() {
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [newCat, setNewCat] = useState({ name: '', image: '', description: '' });
 
-  // Coupon modal
+  // Coupon modal (shared for create & edit)
   const [couponModalOpen, setCouponModalOpen] = useState(false);
-  const [newCoupon, setNewCoupon] = useState({
+  const [editingCouponId, setEditingCouponId] = useState<string | null>(null);
+  const [savingCoupon, setSavingCoupon] = useState(false);
+  const getDefaultCouponForm = () => ({
     code: '',
     description: '',
     discountType: 'percentage' as 'percentage' | 'fixed',
@@ -189,6 +192,7 @@ export default function AdminDashboardPage() {
     expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
     usageLimit: '',
   });
+  const [newCoupon, setNewCoupon] = useState(getDefaultCouponForm);
 
   const overviewQuery = useQuery({
     queryKey: ['admin', 'overview'],
@@ -378,9 +382,38 @@ export default function AdminDashboardPage() {
   const handleDeleteProduct = (id: string, name: string) =>
     setPendingDelete({ type: 'product', id, label: `product "${name}"` });
 
-  const handleCreateCoupon = async () => {
+  const openCreateCouponModal = () => {
+    setEditingCouponId(null);
+    setNewCoupon(getDefaultCouponForm());
+    setCouponModalOpen(true);
+  };
+
+  const openEditCouponModal = (cp: CouponRow) => {
+    setEditingCouponId(cp._id);
+    setNewCoupon({
+      code: cp.code,
+      description: cp.description || '',
+      discountType: cp.discountType,
+      discountValue: String(cp.discountValue),
+      minOrderAmount: String(cp.minOrderAmount ?? 0),
+      maxDiscountAmount: cp.maxDiscountAmount != null ? String(cp.maxDiscountAmount) : '',
+      expiresAt: cp.expiresAt ? new Date(cp.expiresAt).toISOString().slice(0, 10) : '',
+      usageLimit: cp.usageLimit != null ? String(cp.usageLimit) : '',
+    });
+    setCouponModalOpen(true);
+  };
+
+  const closeCouponModal = () => {
+    if (savingCoupon) return;
+    setCouponModalOpen(false);
+    setEditingCouponId(null);
+    setNewCoupon(getDefaultCouponForm());
+  };
+
+  const handleSaveCoupon = async () => {
+    setSavingCoupon(true);
     try {
-      await api.post('/coupons', {
+      const payload = {
         code: newCoupon.code.trim().toUpperCase(),
         description: newCoupon.description.trim(),
         discountType: newCoupon.discountType,
@@ -389,22 +422,25 @@ export default function AdminDashboardPage() {
         maxDiscountAmount: newCoupon.maxDiscountAmount ? Number(newCoupon.maxDiscountAmount) : null,
         expiresAt: new Date(`${newCoupon.expiresAt}T23:59:59.999Z`).toISOString(),
         usageLimit: newCoupon.usageLimit ? Number(newCoupon.usageLimit) : null,
-      });
-      notify.success('Coupon created', `${newCoupon.code.toUpperCase()} is now active.`);
+      };
+      if (editingCouponId) {
+        await api.patch(`/coupons/${editingCouponId}`, payload);
+        notify.success('Coupon updated', `${payload.code} changes have been saved.`);
+      } else {
+        await api.post('/coupons', payload);
+        notify.success('Coupon created', `${payload.code} is now active.`);
+      }
       setCouponModalOpen(false);
-      setNewCoupon({
-        code: '',
-        description: '',
-        discountType: 'percentage',
-        discountValue: '10',
-        minOrderAmount: '0',
-        maxDiscountAmount: '',
-        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-        usageLimit: '',
-      });
+      setEditingCouponId(null);
+      setNewCoupon(getDefaultCouponForm());
       queryClient.invalidateQueries({ queryKey: ['admin', 'coupons'] });
     } catch (err) {
-      notify.error('Create coupon failed', getApiErrorMessage(err));
+      notify.error(
+        editingCouponId ? 'Update coupon failed' : 'Create coupon failed',
+        getApiErrorMessage(err),
+      );
+    } finally {
+      setSavingCoupon(false);
     }
   };
 
@@ -464,7 +500,7 @@ export default function AdminDashboardPage() {
             <Button
               size="sm"
               leftIcon={<Plus className="h-4 w-4" />}
-              onClick={() => setCouponModalOpen(true)}
+              onClick={openCreateCouponModal}
             >
               Create Coupon
             </Button>
@@ -1085,7 +1121,7 @@ export default function AdminDashboardPage() {
           <EmptyState
             title="No discount coupons yet"
             description="Create promo codes that customers can apply during checkout."
-            action={<Button onClick={() => setCouponModalOpen(true)}>Create Coupon</Button>}
+            action={<Button onClick={openCreateCouponModal}>Create Coupon</Button>}
           />
         ) : (
           <Table>
@@ -1127,6 +1163,14 @@ export default function AdminDashboardPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1.5">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          leftIcon={<Pencil className="h-3.5 w-3.5" />}
+                          onClick={() => openEditCouponModal(cp)}
+                        >
+                          Edit
+                        </Button>
                         <Button
                           variant="outline"
                           size="sm"
@@ -1319,17 +1363,19 @@ export default function AdminDashboardPage() {
         </div>
       </Modal>
 
-      {/* Create Coupon Modal */}
+      {/* Create / Edit Coupon Modal */}
       <Modal
         open={couponModalOpen}
-        onClose={() => setCouponModalOpen(false)}
-        title="Create Discount Coupon"
+        onClose={closeCouponModal}
+        title={editingCouponId ? 'Edit Discount Coupon' : 'Create Discount Coupon'}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setCouponModalOpen(false)}>
+            <Button variant="ghost" disabled={savingCoupon} onClick={closeCouponModal}>
               Cancel
             </Button>
-            <Button onClick={handleCreateCoupon}>Create Coupon</Button>
+            <Button isLoading={savingCoupon} onClick={handleSaveCoupon}>
+              {editingCouponId ? 'Save Changes' : 'Create Coupon'}
+            </Button>
           </>
         }
       >
