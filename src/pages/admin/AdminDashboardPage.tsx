@@ -16,18 +16,24 @@ import {
   YAxis,
 } from 'recharts';
 import {
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
+  CreditCard,
   DollarSign,
+  Eye,
   Package,
   Pencil,
   Plus,
   RefreshCw,
   Search,
+  ShoppingBag,
   Store,
   Trash2,
   UserCheck,
   Users,
+  XCircle,
 } from 'lucide-react';
 import { ProfileManager } from '@/components/dashboard/ProfileManager';
 import {
@@ -120,14 +126,108 @@ interface ProductRow {
   isAvailable: boolean;
 }
 
+interface OrderItemRow {
+  name: string;
+  unit: string;
+  quantity: number;
+  lineTotal: number;
+  image?: string;
+}
+
+interface AdminOrderRow {
+  _id: string;
+  orderNumber: string;
+  customerName: string;
+  storeName: string;
+  subtotal: number;
+  discount: number;
+  couponCode?: string;
+  deliveryCharge: number;
+  totalAmount: number;
+  paymentMethod: 'cod' | 'stripe';
+  paymentStatus: string;
+  orderStatus: string;
+  createdAt: string;
+  items: OrderItemRow[];
+  deliveryAddress?: {
+    fullName: string;
+    phone: string;
+    streetAddress: string;
+    city: string;
+    notes?: string;
+  };
+}
+
+interface OrdersSummary {
+  totalOrders: number;
+  pendingOrders: number;
+  deliveredOrders: number;
+  cancelledOrders: number;
+}
+
+interface TransactionOrderRef {
+  _id: string;
+  storeName?: string;
+  orderStatus?: string;
+  paymentStatus?: string;
+  subtotal?: number;
+  discount?: number;
+  deliveryCharge?: number;
+  totalAmount?: number;
+  items?: OrderItemRow[];
+  deliveryAddress?: {
+    fullName: string;
+    phone: string;
+    streetAddress: string;
+    city: string;
+    notes?: string;
+  };
+}
+
 interface TransactionRow {
   _id: string;
   transactionId: string;
+  stripeSessionId?: string;
+  paymentIntentId?: string;
   orderNumber: string;
   customerName: string;
+  method: 'cod' | 'stripe';
   amount: number;
+  currency?: string;
   status: string;
+  paidAt?: string | null;
   createdAt: string;
+  order?: TransactionOrderRef | string;
+}
+
+interface TransactionsSummary {
+  totalCount: number;
+  paidAmount: number;
+  paidCount: number;
+  pendingCount: number;
+  issueCount: number;
+}
+
+const ORDER_STATUS_OPTIONS = [
+  { label: 'Pending', value: 'pending' },
+  { label: 'Confirmed', value: 'confirmed' },
+  { label: 'Processing', value: 'processing' },
+  { label: 'Ready for Delivery', value: 'ready_for_delivery' },
+  { label: 'Out for Delivery', value: 'out_for_delivery' },
+  { label: 'Delivered', value: 'delivered' },
+  { label: 'Cancelled', value: 'cancelled' },
+];
+
+function formatShortId(id: string): string {
+  if (!id || id.length <= 20) return id;
+  return `${id.slice(0, 11)}…${id.slice(-6)}`;
+}
+
+function getOrderBadgeVariant(status: string): 'success' | 'danger' | 'warning' | 'info' {
+  if (status === 'delivered' || status === 'paid') return 'success';
+  if (status === 'cancelled' || status === 'failed' || status === 'refunded') return 'danger';
+  if (status === 'pending' || status === 'unpaid') return 'warning';
+  return 'info';
 }
 
 interface CouponRow {
@@ -153,7 +253,15 @@ export default function AdminDashboardPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
+  const [methodFilter, setMethodFilter] = useState('');
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState('');
   const [page, setPage] = useState(1);
+
+  // Order & Transaction detail modals + copy state
+  const [selectedOrder, setSelectedOrder] = useState<AdminOrderRow | null>(null);
+  const [selectedTxn, setSelectedTxn] = useState<TransactionRow | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
 
   // Confirm delete modal
   const [pendingDelete, setPendingDelete] = useState<{
@@ -167,6 +275,8 @@ export default function AdminDashboardPage() {
     setSearch('');
     setStatusFilter('');
     setRoleFilter('');
+    setMethodFilter('');
+    setPaymentStatusFilter('');
     setPage(1);
   }, [tab]);
 
@@ -265,16 +375,45 @@ export default function AdminDashboardPage() {
     retry: 0,
   });
 
-  const txnQuery = useQuery({
-    queryKey: ['admin', 'transactions', statusFilter, page],
+  const ordersQuery = useQuery({
+    queryKey: ['admin', 'orders', search, statusFilter, paymentStatusFilter, page],
     queryFn: async () =>
       (
-        await api.get<{ data: TransactionRow[]; pagination: { page: number; totalPages: number } }>(
-          '/admin/transactions',
-          {
-            params: { status: statusFilter || undefined, page, limit: 10 },
+        await api.get<{
+          data: AdminOrderRow[];
+          summary: OrdersSummary;
+          pagination: { total: number; page: number; totalPages: number };
+        }>('/admin/orders', {
+          params: {
+            search: search || undefined,
+            status: statusFilter || undefined,
+            paymentStatus: paymentStatusFilter || undefined,
+            page,
+            limit: 10,
           },
-        )
+        })
+      ).data,
+    enabled: tab === 'orders',
+    retry: 0,
+  });
+
+  const txnQuery = useQuery({
+    queryKey: ['admin', 'transactions', search, statusFilter, methodFilter, page],
+    queryFn: async () =>
+      (
+        await api.get<{
+          data: TransactionRow[];
+          summary: TransactionsSummary;
+          pagination: { total: number; page: number; totalPages: number };
+        }>('/admin/transactions', {
+          params: {
+            search: search || undefined,
+            status: statusFilter || undefined,
+            method: methodFilter || undefined,
+            page,
+            limit: 10,
+          },
+        })
       ).data,
     enabled: tab === 'transactions',
     retry: 0,
@@ -456,6 +595,31 @@ export default function AdminDashboardPage() {
 
   const handleDeleteCoupon = (id: string, code: string) =>
     setPendingDelete({ type: 'coupon', id, label: `coupon "${code}"` });
+
+  const handleCopyText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(text);
+      notify.success('Copied', 'Transaction ID copied to clipboard.');
+      setTimeout(() => setCopiedId((prev) => (prev === text ? null : prev)), 1800);
+    } catch {
+      notify.error('Copy failed', 'Could not access clipboard.');
+    }
+  };
+
+  const handleAdminOrderStatus = async (orderId: string, orderStatus: string) => {
+    setUpdatingOrderId(orderId);
+    try {
+      await api.patch(`/orders/${orderId}/status`, { orderStatus });
+      notify.success('Order updated', `Status changed to ${orderStatus.replace(/_/g, ' ')}.`);
+      queryClient.invalidateQueries({ queryKey: ['admin'] });
+      setSelectedOrder((prev) => (prev && prev._id === orderId ? { ...prev, orderStatus } : prev));
+    } catch (err) {
+      notify.error('Status update failed', getApiErrorMessage(err));
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
 
   const ov = overviewQuery.data;
 
@@ -672,9 +836,19 @@ export default function AdminDashboardPage() {
                 </Card>
 
                 <div className="lg:col-span-7">
-                  <h2 className="mb-3 font-[var(--font-display)] text-base font-bold text-ink">
-                    Recent Sales
-                  </h2>
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h2 className="font-[var(--font-display)] text-base font-bold text-ink">
+                      Recent Sales
+                    </h2>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-xs text-forest"
+                      onClick={() => setSearchParams({ tab: 'orders' })}
+                    >
+                      View all orders
+                    </Button>
+                  </div>
                   {!ov?.recentOrders?.length ? (
                     <EmptyState
                       title="No recent orders"
@@ -1195,27 +1369,302 @@ export default function AdminDashboardPage() {
           </Table>
         ))}
 
-      {/* TRANSACTIONS */}
-      {tab === 'transactions' && (
-        <div className="space-y-4">
-          <div className="sm:w-56">
-            <Select
-              value={statusFilter}
+      {/* ORDERS */}
+      {tab === 'orders' && (
+        <div className="space-y-5">
+          {/* Orders KPI Summary */}
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              {
+                label: 'Total Orders',
+                value: ordersQuery.data?.summary?.totalOrders ?? 0,
+                icon: <ShoppingBag className="h-4.5 w-4.5" />,
+                cls: 'bg-forest-50 text-forest',
+              },
+              {
+                label: 'Pending Orders',
+                value: ordersQuery.data?.summary?.pendingOrders ?? 0,
+                icon: <Clock className="h-4.5 w-4.5" />,
+                cls: 'bg-warning-soft text-warning',
+              },
+              {
+                label: 'Delivered Orders',
+                value: ordersQuery.data?.summary?.deliveredOrders ?? 0,
+                icon: <CheckCircle2 className="h-4.5 w-4.5" />,
+                cls: 'bg-forest-100 text-deep-green',
+              },
+              {
+                label: 'Cancelled Orders',
+                value: ordersQuery.data?.summary?.cancelledOrders ?? 0,
+                icon: <XCircle className="h-4.5 w-4.5" />,
+                cls: 'bg-danger-soft text-danger',
+              },
+            ].map((s) => (
+              <Card
+                key={s.label}
+                className="flex items-center justify-between bg-gradient-to-b from-white to-warm-cream/60 p-4 shadow-[var(--shadow-card)]"
+              >
+                <div>
+                  <p className="text-xs font-medium text-muted-ink">{s.label}</p>
+                  <p className="mt-1 font-[var(--font-display)] text-2xl font-extrabold text-ink">
+                    {s.value}
+                  </p>
+                </div>
+                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${s.cls}`}>
+                  {s.icon}
+                </span>
+              </Card>
+            ))}
+          </div>
+
+          {/* Search & Filters */}
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Input
+              placeholder="Search order #, customer, or store..."
+              value={search}
               onChange={(e) => {
-                setStatusFilter(e.target.value);
+                setSearch(e.target.value);
                 setPage(1);
               }}
-              options={[
-                { label: 'All Payment Statuses', value: '' },
-                { label: 'Paid', value: 'paid' },
-                { label: 'Pending', value: 'pending' },
-                { label: 'Failed', value: 'failed' },
-                { label: 'Cancelled', value: 'cancelled' },
-              ]}
+              leftIcon={<Search className="h-4 w-4" />}
             />
+            <div className="sm:w-48">
+              <Select
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+                options={[{ label: 'All Order Statuses', value: '' }, ...ORDER_STATUS_OPTIONS]}
+              />
+            </div>
+            <div className="sm:w-44">
+              <Select
+                value={paymentStatusFilter}
+                onChange={(e) => {
+                  setPaymentStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+                options={[
+                  { label: 'All Payments', value: '' },
+                  { label: 'Paid', value: 'paid' },
+                  { label: 'Unpaid', value: 'unpaid' },
+                ]}
+              />
+            </div>
           </div>
+
+          {ordersQuery.isLoading ? (
+            <TableSkeleton rows={5} cols={7} />
+          ) : ordersQuery.isError ? (
+            <EmptyState
+              icon={<RefreshCw className="h-6 w-6" />}
+              title="Unable to load orders"
+              description={getApiErrorMessage(ordersQuery.error)}
+              action={
+                <Button variant="outline" size="sm" onClick={() => ordersQuery.refetch()}>
+                  Retry
+                </Button>
+              }
+            />
+          ) : !ordersQuery.data?.data?.length ? (
+            <EmptyState
+              icon={<ShoppingBag className="h-6 w-6" />}
+              title="No orders found"
+              description="Customer orders from all stores will appear here automatically."
+            />
+          ) : (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Order #</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Store</TableHead>
+                    <TableHead>Total</TableHead>
+                    <TableHead>Payment</TableHead>
+                    <TableHead>Order Status</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {ordersQuery.data.data.map((o) => {
+                    const isTerminal = ['delivered', 'cancelled'].includes(o.orderStatus);
+                    return (
+                      <TableRow key={o._id}>
+                        <TableCell>
+                          <p className="font-mono text-xs font-bold text-deep-green">
+                            {o.orderNumber}
+                          </p>
+                          <p className="text-[11px] text-muted-ink">
+                            {o.items?.reduce((sum, i) => sum + i.quantity, 0) || 0} item(s)
+                          </p>
+                        </TableCell>
+                        <TableCell className="font-medium text-ink">{o.customerName}</TableCell>
+                        <TableCell className="text-xs text-muted-ink">{o.storeName}</TableCell>
+                        <TableCell className="font-bold text-ink">
+                          ${o.totalAmount.toFixed(2)}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-col items-start gap-1">
+                            <Badge variant={getOrderBadgeVariant(o.paymentStatus)}>
+                              {o.paymentStatus}
+                            </Badge>
+                            <span className="text-[10px] font-semibold uppercase text-muted-ink">
+                              {o.paymentMethod}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {isTerminal ? (
+                            <Badge variant={getOrderBadgeVariant(o.orderStatus)}>
+                              {o.orderStatus.replace(/_/g, ' ')}
+                            </Badge>
+                          ) : (
+                            <select
+                              aria-label={`Update status for ${o.orderNumber}`}
+                              disabled={updatingOrderId === o._id}
+                              value={o.orderStatus}
+                              onChange={(e) => handleAdminOrderStatus(o._id, e.target.value)}
+                              className="h-8 rounded-lg border border-border-subtle bg-white px-2 text-xs font-semibold text-ink focus:border-forest focus:outline-none disabled:opacity-50"
+                            >
+                              {ORDER_STATUS_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-ink whitespace-nowrap">
+                          <p>{new Date(o.createdAt).toLocaleDateString()}</p>
+                          <p className="text-[11px]">
+                            {new Date(o.createdAt).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </p>
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            leftIcon={<Eye className="h-3.5 w-3.5" />}
+                            onClick={() => setSelectedOrder(o)}
+                          >
+                            Details
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+              <Pagination
+                currentPage={ordersQuery.data.pagination.page}
+                totalPages={ordersQuery.data.pagination.totalPages}
+                onPageChange={setPage}
+              />
+            </>
+          )}
+        </div>
+      )}
+
+      {/* TRANSACTIONS */}
+      {tab === 'transactions' && (
+        <div className="space-y-5">
+          {/* Transactions KPI Summary */}
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              {
+                label: 'Collected Revenue',
+                value: `$${(txnQuery.data?.summary?.paidAmount ?? 0).toFixed(2)}`,
+                icon: <DollarSign className="h-4.5 w-4.5" />,
+                cls: 'bg-lime-soft text-deep-green',
+              },
+              {
+                label: 'Paid Transactions',
+                value: txnQuery.data?.summary?.paidCount ?? 0,
+                icon: <CheckCircle2 className="h-4.5 w-4.5" />,
+                cls: 'bg-forest-100 text-deep-green',
+              },
+              {
+                label: 'Pending Payments',
+                value: txnQuery.data?.summary?.pendingCount ?? 0,
+                icon: <Clock className="h-4.5 w-4.5" />,
+                cls: 'bg-warning-soft text-warning',
+              },
+              {
+                label: 'Failed / Cancelled',
+                value: txnQuery.data?.summary?.issueCount ?? 0,
+                icon: <XCircle className="h-4.5 w-4.5" />,
+                cls: 'bg-danger-soft text-danger',
+              },
+            ].map((s) => (
+              <Card
+                key={s.label}
+                className="flex items-center justify-between bg-gradient-to-b from-white to-warm-cream/60 p-4 shadow-[var(--shadow-card)]"
+              >
+                <div>
+                  <p className="text-xs font-medium text-muted-ink">{s.label}</p>
+                  <p className="mt-1 font-[var(--font-display)] text-2xl font-extrabold text-ink">
+                    {s.value}
+                  </p>
+                </div>
+                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${s.cls}`}>
+                  {s.icon}
+                </span>
+              </Card>
+            ))}
+          </div>
+
+          {/* Search & Filters */}
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Input
+              placeholder="Search transaction ID, order #, or customer..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              leftIcon={<Search className="h-4 w-4" />}
+            />
+            <div className="sm:w-48">
+              <Select
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPage(1);
+                }}
+                options={[
+                  { label: 'All Statuses', value: '' },
+                  { label: 'Paid', value: 'paid' },
+                  { label: 'Pending', value: 'pending' },
+                  { label: 'Failed', value: 'failed' },
+                  { label: 'Cancelled', value: 'cancelled' },
+                  { label: 'Refunded', value: 'refunded' },
+                ]}
+              />
+            </div>
+            <div className="sm:w-44">
+              <Select
+                value={methodFilter}
+                onChange={(e) => {
+                  setMethodFilter(e.target.value);
+                  setPage(1);
+                }}
+                options={[
+                  { label: 'All Methods', value: '' },
+                  { label: 'Stripe Card', value: 'stripe' },
+                  { label: 'Cash on Delivery', value: 'cod' },
+                ]}
+              />
+            </div>
+          </div>
+
           {txnQuery.isLoading ? (
-            <TableSkeleton rows={5} cols={6} />
+            <TableSkeleton rows={5} cols={7} />
           ) : txnQuery.isError ? (
             <EmptyState
               icon={<RefreshCw className="h-6 w-6" />}
@@ -1229,7 +1678,8 @@ export default function AdminDashboardPage() {
             />
           ) : !txnQuery.data?.data?.length ? (
             <EmptyState
-              title="No payment transactions available"
+              icon={<CreditCard className="h-6 w-6" />}
+              title="No payment transactions found"
               description="Verified Stripe and COD transactions will appear here."
             />
           ) : (
@@ -1238,40 +1688,85 @@ export default function AdminDashboardPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Transaction ID</TableHead>
-                    <TableHead>Order #</TableHead>
+                    <TableHead>Order &amp; Store</TableHead>
                     <TableHead>Customer</TableHead>
+                    <TableHead>Method</TableHead>
                     <TableHead>Amount</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Date</TableHead>
+                    <TableHead>Action</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {txnQuery.data.data.map((t) => (
-                    <TableRow key={t._id}>
-                      <TableCell className="font-mono text-xs">{t.transactionId}</TableCell>
-                      <TableCell className="font-mono text-xs font-semibold text-deep-green">
-                        {t.orderNumber}
-                      </TableCell>
-                      <TableCell>{t.customerName}</TableCell>
-                      <TableCell className="font-semibold">${t.amount.toFixed(2)}</TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            t.status === 'paid'
-                              ? 'success'
-                              : t.status === 'pending'
-                                ? 'warning'
-                                : 'danger'
-                          }
-                        >
-                          {t.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-ink">
-                        {new Date(t.createdAt).toLocaleDateString()}
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {txnQuery.data.data.map((t) => {
+                    const linkedOrder =
+                      t.order && typeof t.order === 'object' ? t.order : undefined;
+                    return (
+                      <TableRow key={t._id}>
+                        <TableCell>
+                          <div className="flex items-center gap-1.5">
+                            <code
+                              title={t.transactionId}
+                              className="rounded-md bg-warm-cream px-2 py-1 font-mono text-xs text-ink"
+                            >
+                              {formatShortId(t.transactionId)}
+                            </code>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyText(t.transactionId)}
+                              aria-label="Copy transaction ID"
+                              className="rounded-md p-1 text-muted-ink transition-colors hover:bg-forest-50 hover:text-forest cursor-pointer"
+                            >
+                              {copiedId === t.transactionId ? (
+                                <Check className="h-3.5 w-3.5 text-forest" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <p className="font-mono text-xs font-bold text-deep-green">
+                            {t.orderNumber}
+                          </p>
+                          {linkedOrder?.storeName && (
+                            <p className="text-[11px] text-muted-ink">{linkedOrder.storeName}</p>
+                          )}
+                        </TableCell>
+                        <TableCell className="font-medium text-ink">{t.customerName}</TableCell>
+                        <TableCell>
+                          <Badge variant={t.method === 'stripe' ? 'info' : 'soft'}>
+                            {t.method === 'stripe' ? 'Stripe' : 'COD'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="font-bold text-deep-green">
+                          ${t.amount.toFixed(2)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={getOrderBadgeVariant(t.status)}>{t.status}</Badge>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-ink whitespace-nowrap">
+                          <p>{new Date(t.paidAt || t.createdAt).toLocaleDateString()}</p>
+                          <p className="text-[11px]">
+                            {new Date(t.paidAt || t.createdAt).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </p>
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            leftIcon={<Eye className="h-3.5 w-3.5" />}
+                            onClick={() => setSelectedTxn(t)}
+                          >
+                            View
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
               <Pagination
@@ -1448,6 +1943,191 @@ export default function AdminDashboardPage() {
             />
           </div>
         </div>
+      </Modal>
+
+      {/* Order Details Modal */}
+      <Modal
+        open={Boolean(selectedOrder)}
+        onClose={() => setSelectedOrder(null)}
+        title={selectedOrder ? `Order ${selectedOrder.orderNumber}` : ''}
+        description={
+          selectedOrder
+            ? `${selectedOrder.storeName} · Placed ${new Date(selectedOrder.createdAt).toLocaleString()}`
+            : ''
+        }
+      >
+        {selectedOrder && (
+          <div className="space-y-4 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={getOrderBadgeVariant(selectedOrder.orderStatus)}>
+                {selectedOrder.orderStatus.replace(/_/g, ' ')}
+              </Badge>
+              <Badge variant={getOrderBadgeVariant(selectedOrder.paymentStatus)}>
+                {selectedOrder.paymentStatus}
+              </Badge>
+              <Badge variant={selectedOrder.paymentMethod === 'stripe' ? 'info' : 'soft'}>
+                {selectedOrder.paymentMethod === 'stripe' ? 'Stripe' : 'COD'}
+              </Badge>
+            </div>
+
+            {selectedOrder.deliveryAddress && (
+              <div className="rounded-[var(--radius-md)] bg-warm-cream p-3.5">
+                <p className="text-xs font-bold uppercase text-muted-ink">Delivery Address</p>
+                <p className="mt-1 font-semibold text-ink">
+                  {selectedOrder.deliveryAddress.fullName}
+                </p>
+                <p className="text-xs text-muted-ink">{selectedOrder.deliveryAddress.phone}</p>
+                <p className="text-xs text-muted-ink">
+                  {selectedOrder.deliveryAddress.streetAddress},{' '}
+                  {selectedOrder.deliveryAddress.city}
+                </p>
+                {selectedOrder.deliveryAddress.notes && (
+                  <p className="mt-1 text-xs italic text-muted-ink">
+                    Note: {selectedOrder.deliveryAddress.notes}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="divide-y divide-border-subtle">
+              {selectedOrder.items.map((item, idx) => (
+                <div key={idx} className="flex items-center justify-between py-2.5">
+                  <span>
+                    {item.quantity} × {item.name}{' '}
+                    <span className="text-xs text-muted-ink">({item.unit})</span>
+                  </span>
+                  <span className="font-semibold">${item.lineTotal.toFixed(2)}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-1.5 border-t border-border-subtle pt-3">
+              <div className="flex justify-between text-muted-ink">
+                <span>Subtotal</span>
+                <span>${selectedOrder.subtotal.toFixed(2)}</span>
+              </div>
+              {selectedOrder.discount > 0 && (
+                <div className="flex justify-between text-forest">
+                  <span>
+                    Discount{selectedOrder.couponCode ? ` (${selectedOrder.couponCode})` : ''}
+                  </span>
+                  <span>-${selectedOrder.discount.toFixed(2)}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-muted-ink">
+                <span>Delivery</span>
+                <span>${selectedOrder.deliveryCharge.toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between pt-2 text-base font-extrabold text-deep-green">
+                <span>Total</span>
+                <span>${selectedOrder.totalAmount.toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Transaction Receipt Modal */}
+      <Modal
+        open={Boolean(selectedTxn)}
+        onClose={() => setSelectedTxn(null)}
+        title={selectedTxn ? `Payment Receipt` : ''}
+        description={selectedTxn ? `Order ${selectedTxn.orderNumber}` : ''}
+      >
+        {selectedTxn && (() => {
+          const linkedOrder =
+            selectedTxn.order && typeof selectedTxn.order === 'object'
+              ? selectedTxn.order
+              : undefined;
+          return (
+            <div className="space-y-4 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] bg-gradient-to-r from-forest-50 to-lime-soft/40 p-4">
+                <div>
+                  <p className="text-xs font-medium text-muted-ink">Amount</p>
+                  <p className="font-[var(--font-display)] text-2xl font-extrabold text-deep-green">
+                    ${selectedTxn.amount.toFixed(2)}{' '}
+                    <span className="text-xs font-semibold text-muted-ink">
+                      {selectedTxn.currency || 'USD'}
+                    </span>
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant={selectedTxn.method === 'stripe' ? 'info' : 'soft'}>
+                    {selectedTxn.method === 'stripe' ? 'Stripe' : 'COD'}
+                  </Badge>
+                  <Badge variant={getOrderBadgeVariant(selectedTxn.status)}>
+                    {selectedTxn.status}
+                  </Badge>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 rounded-[var(--radius-md)] border border-border-subtle p-3.5 text-xs">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="font-medium text-muted-ink">Transaction ID</span>
+                  <div className="flex items-center gap-1.5 text-right">
+                    <code className="max-w-[210px] break-all font-mono text-ink">
+                      {selectedTxn.transactionId}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyText(selectedTxn.transactionId)}
+                      className="shrink-0 rounded p-1 text-muted-ink hover:bg-forest-50 hover:text-forest cursor-pointer"
+                      aria-label="Copy transaction ID"
+                    >
+                      {copiedId === selectedTxn.transactionId ? (
+                        <Check className="h-3.5 w-3.5 text-forest" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span className="font-medium text-muted-ink">Customer</span>
+                  <span className="font-semibold text-ink">{selectedTxn.customerName}</span>
+                </div>
+                {linkedOrder?.storeName && (
+                  <div className="flex justify-between gap-3">
+                    <span className="font-medium text-muted-ink">Store</span>
+                    <span className="font-semibold text-ink">{linkedOrder.storeName}</span>
+                  </div>
+                )}
+                <div className="flex justify-between gap-3">
+                  <span className="font-medium text-muted-ink">
+                    {selectedTxn.paidAt ? 'Paid At' : 'Created At'}
+                  </span>
+                  <span className="text-ink">
+                    {new Date(selectedTxn.paidAt || selectedTxn.createdAt).toLocaleString()}
+                  </span>
+                </div>
+                {selectedTxn.paymentIntentId && (
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="font-medium text-muted-ink">Payment Intent</span>
+                    <code className="max-w-[210px] break-all text-right font-mono text-ink">
+                      {selectedTxn.paymentIntentId}
+                    </code>
+                  </div>
+                )}
+              </div>
+
+              {linkedOrder?.items && linkedOrder.items.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs font-bold uppercase text-muted-ink">Ordered Items</p>
+                  <div className="divide-y divide-border-subtle rounded-[var(--radius-md)] border border-border-subtle px-3.5">
+                    {linkedOrder.items.map((item, idx) => (
+                      <div key={idx} className="flex justify-between py-2 text-xs">
+                        <span>
+                          {item.quantity} × {item.name} ({item.unit})
+                        </span>
+                        <span className="font-semibold">${item.lineTotal.toFixed(2)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </Modal>
 
       {/* Confirm Delete Modal */}

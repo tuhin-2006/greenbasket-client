@@ -11,6 +11,7 @@ import {
   Menu,
   Package,
   PlusSquare,
+  ShoppingBag,
   ShoppingCart,
   Store,
   Tag,
@@ -70,6 +71,12 @@ const ROLE_MENUS: Record<UserRole, Array<SidebarNavItem & { path: string }>> = {
       label: 'Coupons',
       icon: <Tag className="h-4 w-4" />,
       path: '/dashboard/admin?tab=coupons',
+    },
+    {
+      id: 'orders',
+      label: 'Orders',
+      icon: <ShoppingBag className="h-4 w-4" />,
+      path: '/dashboard/admin?tab=orders',
     },
     {
       id: 'transactions',
