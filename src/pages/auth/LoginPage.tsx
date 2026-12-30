@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, ShieldCheck, Store, User } from 'lucide-react';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { Button, Input } from '@/components/ui';
 import { loginSchema, type LoginFormValues } from '@/schemas/auth.schema';
@@ -10,6 +10,30 @@ import { getApiErrorMessage } from '@/services/api';
 import { authService } from '@/services/authService';
 import { getRoleDashboardPath, useAuthStore } from '@/stores/authStore';
 import { notify } from '@/utils/toast';
+
+const DEMO_ACCOUNTS = [
+  {
+    role: 'Customer',
+    email: 'customer@greenbasket.com',
+    password: 'Customer@GreenBasket2026',
+    icon: User,
+    badgeCls: 'bg-forest-50 text-forest',
+  },
+  {
+    role: 'Store Manager',
+    email: 'manager@greenbasket.com',
+    password: 'Manager@GreenBasket2026',
+    icon: Store,
+    badgeCls: 'bg-info-soft text-info',
+  },
+  {
+    role: 'Admin',
+    email: 'admin@greenbasket.com',
+    password: 'Admin@GreenBasket2026',
+    icon: ShieldCheck,
+    badgeCls: 'bg-lime-soft text-deep-green',
+  },
+] as const;
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -22,11 +46,18 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
   });
+
+  const fillDemoAccount = (account: (typeof DEMO_ACCOUNTS)[number]) => {
+    setValue('email', account.email, { shouldValidate: true, shouldDirty: true });
+    setValue('password', account.password, { shouldValidate: true, shouldDirty: true });
+    notify.info(`${account.role} filled`, 'Click "Sign In" to continue.');
+  };
 
   const onSubmit = async (values: LoginFormValues) => {
     try {
@@ -110,7 +141,48 @@ export default function LoginPage() {
 
       <GoogleSignInButton mode="signin" redirectTo={intendedFrom} />
 
-      <p className="mt-6 text-center text-sm text-muted-ink">
+      {/* Quick Demo Credentials */}
+      <div className="mt-6 rounded-[var(--radius-lg)] border border-border-subtle bg-warm-cream/80 p-3.5">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <p className="font-[var(--font-display)] text-xs font-bold uppercase tracking-wide text-deep-green">
+            Demo Credentials
+          </p>
+          <span className="text-[10px] font-medium text-muted-ink">Click to auto-fill</span>
+        </div>
+        <div className="space-y-2">
+          {DEMO_ACCOUNTS.map((acc) => {
+            const Icon = acc.icon;
+            return (
+              <button
+                key={acc.role}
+                type="button"
+                onClick={() => fillDemoAccount(acc)}
+                className="flex w-full items-center justify-between gap-2.5 rounded-[var(--radius-md)] border border-border-subtle bg-white px-3 py-2 text-left transition-all hover:border-forest hover:bg-forest-50/40 cursor-pointer"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${acc.badgeCls}`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-ink">{acc.role}</p>
+                    <p className="truncate font-mono text-[10px] text-muted-ink">{acc.email}</p>
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-md bg-forest-50 px-2 py-0.5 text-[10px] font-semibold text-deep-green">
+                  Use
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-2.5 text-center font-mono text-[10px] text-muted-ink">
+          Pass: Customer / Manager / Admin + @GreenBasket2026
+        </p>
+      </div>
+
+      <p className="mt-5 text-center text-sm text-muted-ink">
         New to GreenBasket?{' '}
         <Link
           to="/register"
