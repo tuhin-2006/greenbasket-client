@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, Home, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui';
+import { isChunkLoadError, reloadOnceForNewBuild } from '@/utils/chunkRecovery';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -9,27 +10,40 @@ interface ErrorBoundaryProps {
 interface ErrorBoundaryState {
   hasError: boolean;
   errorMessage: string;
+  isChunkError: boolean;
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = {
     hasError: false,
     errorMessage: '',
+    isChunkError: false,
   };
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    const chunkError = isChunkLoadError(error);
     return {
       hasError: true,
-      errorMessage: error.message || 'An unexpected application error occurred.',
+      errorMessage: chunkError
+        ? 'A newer version of GreenBasket was deployed. Reload this page to continue.'
+        : error.message || 'An unexpected application error occurred.',
+      isChunkError: chunkError,
     };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error('GreenBasket ErrorBoundary caught:', error, info);
+    if (isChunkLoadError(error)) {
+      reloadOnceForNewBuild();
+    }
   }
 
   handleRetry = (): void => {
-    this.setState({ hasError: false, errorMessage: '' });
+    if (this.state.isChunkError) {
+      window.location.reload();
+      return;
+    }
+    this.setState({ hasError: false, errorMessage: '', isChunkError: false });
   };
 
   render(): ReactNode {
@@ -50,7 +64,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 leftIcon={<RotateCcw className="h-4 w-4" />}
                 onClick={this.handleRetry}
               >
-                Try Again
+                {this.state.isChunkError ? 'Reload Page' : 'Try Again'}
               </Button>
               <Button
                 leftIcon={<Home className="h-4 w-4" />}

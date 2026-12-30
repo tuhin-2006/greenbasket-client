@@ -3,7 +3,13 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Toaster } from 'sonner';
 import App from './App.tsx';
+import { reloadOnceForNewBuild } from './utils/chunkRecovery.ts';
 import './index.css';
+
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault();
+  reloadOnceForNewBuild();
+});
 
 const queryClient = new QueryClient({
   defaultOptions: {
